@@ -1,6 +1,6 @@
 # ADR-0018: GitOps Deploys with Flux from OCI Artifacts
 
-**Status:** Accepted 2026-11-21 — **Flux installed 2026-11-21**; **stockstalker deployed by Flux since 2026-11-21** (first tenant)
+**Status:** Accepted 2026-11-21 — **Flux installed 2026-11-21**; **stockstalker deployed by Flux since 2026-11-21** (first tenant); pricewatch namespace added 2026-11-29, tenant not yet
 **Date:** 2026-11-21
 
 ## Context
@@ -329,18 +329,39 @@ night. It follows §3 and §7 step 3. Its `Images` workflow publishes
 `ghcr.io/littleandi/pricewatch` and the signed, private deploy artifact
 `pricewatch-deploy`; both were published 2026-11-29.
 
-What the app artifact will run: PostgreSQL 17 on `local-path-retain` (10 Gi,
-`prune: disabled`), a nightly collection CronJob (02:15), and a nightly
-`pg_dump` (03:30, 14 days kept) to an `nfs-client` PVC (`prune: disabled`).
+What the app artifact will run (its `main` on 2026-11-29): PostgreSQL 17 on
+`local-path-retain` (10 Gi, `prune: disabled`), a nightly collection CronJob
+(02:15 Europe/Stockholm, 1 h deadline), and a nightly `pg_dump` (03:30
+Europe/Stockholm, 14 days kept) to an `nfs-client` PVC (`prune: disabled`).
 PostgreSQL requests 128 MiB (limit 512 MiB); each job is limited to 512 MiB or
 less. The manifests pass schema validation and a dump and restore was tested
 locally. Nothing has run on this cluster, and the collection job's limit hasn't
 been checked against a full run.
 
-**Two PRs, unlike stockstalker's rollout.** The tenant's source needs
-`ghcr-pull` and its pods need the database Secret. Both can only be created once
-the namespace exists, so adding the tenant at the same time would alert until
-they do.
+**To settle in the pricewatch repo before the tenant PR:**
+
+- **Backup times don't fit ADR-0011.** Azure uploads at 03:00 UTC from the
+  01:30 UTC daily snapshot, and its scope includes this PVC. 03:30
+  Europe/Stockholm is 02:30 UTC in winter, after the snapshot, so the newest
+  off-site dump would be a day old. In summer it is 01:30 UTC, the same time as
+  the snapshot, which can then miss that night's finished dump. The hourly
+  replication to `hgst` isn't affected beyond its usual lag.
+  - Move both CronJobs, not only the dump: in winter the collection may run
+    until 02:15 UTC (01:15 UTC start, 1 h deadline).
+  - Set both in UTC: collection finished before the dump starts, dump finished
+    before 01:30 UTC. Allow for `startingDeadlineSeconds` (1 h on both), which
+    permits a late start. UTC also avoids 02:15 Europe/Stockholm, a time that
+    doesn't exist on 2027-03-28.
+- **Node placement is undecided.** The manifests set no node preference, and the
+  `local-path-retain` volume ties PostgreSQL to the node it's first scheduled
+  on, which can be a 3 GB control-plane node. Either accept that or prefer the
+  workers; decide before the first deploy.
+
+**Namespace first, tenant later.** The tenant's source needs `ghcr-pull` and its
+pods need the database Secret. Both can only be created once the namespace
+exists, so adding the tenant at the same time would alert until they do.
+(stockstalker's tenant also came later, but it waited for the app's artifact;
+its namespace already existed.)
 
 1. This change: Namespace (labelled `homelab/ghcr-pull=true`), `flux` service
    account and RoleBinding, and the namespace in the `flux-errors` Alert.
