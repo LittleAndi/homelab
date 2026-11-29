@@ -34,3 +34,9 @@ spec:
     - kind: Kustomization
       name: "*"
       namespace: stockstalker
+    - kind: OCIRepository
+      name: "*"
+      namespace: pricewatch
+    - kind: Kustomization
+      name: "*"
+      namespace: pricewatch

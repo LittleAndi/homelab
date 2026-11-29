@@ -321,3 +321,36 @@ pinned) and tagged `main`. Then homelab #15 (`cff92d1`).
 - The old ConfigMap `stockstalker-paths-tcb89b8t8t` (not in Flux's
   inventory, only referenced by finished Jobs) deleted by hand.
 - `flux` CLI v2.10.1 installed in WSL at `~/.local/bin/flux`.
+
+## Update 2026-11-29: pricewatch as the second tenant, namespace first
+
+`pricewatch` (private repo) collects product prices from online stores once a
+night. It follows §3 and §7 step 3. Its `Images` workflow publishes
+`ghcr.io/littleandi/pricewatch` and the signed, private deploy artifact
+`pricewatch-deploy`; both were published 2026-11-29.
+
+What the app artifact will run: PostgreSQL 17 on `local-path-retain` (10 Gi,
+`prune: disabled`), a nightly collection CronJob (02:15), and a nightly
+`pg_dump` (03:30, 14 days kept) to an `nfs-client` PVC (`prune: disabled`).
+PostgreSQL requests 128 MiB (limit 512 MiB); each job is limited to 512 MiB or
+less. The manifests pass schema validation and a dump and restore was tested
+locally. Nothing has run on this cluster, and the collection job's limit hasn't
+been checked against a full run.
+
+**Two PRs, unlike stockstalker's rollout.** The tenant's source needs
+`ghcr-pull` and its pods need the database Secret. Both can only be created once
+the namespace exists, so adding the tenant at the same time would alert until
+they do.
+
+1. This change: Namespace (labelled `homelab/ghcr-pull=true`), `flux` service
+   account and RoleBinding, and the namespace in the `flux-errors` Alert.
+2. By hand: `scripts/ghcr-pull.sh`, then `deploy/create-secrets.sh` in the
+   pricewatch repo (Secret `pricewatch-db`; the password goes in the password
+   manager).
+3. A second PR: `tenants/pricewatch.yaml`, with cosign subject
+   `images.yml@refs/heads/main` of the pricewatch repo.
+4. Verify: one collection job and one backup started by hand (pricewatch
+   `deploy/README.md`).
+
+`flux-errors` covers reconciliation only. A failed collection or backup Job
+doesn't alert (ADR-0013 has no alerts), as in the 2026-11-18 incident above.
