@@ -4,3 +4,4 @@ resources:
   - notifications.yaml
   - flux-monitoring.yaml
   - stockstalker.yaml
+  - pricewatch.yaml

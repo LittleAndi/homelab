@@ -1,6 +1,6 @@
 # ADR-0018: GitOps Deploys with Flux from OCI Artifacts
 
-**Status:** Accepted 2026-11-21 — **Flux installed 2026-11-21**; **stockstalker deployed by Flux since 2026-11-21** (first tenant)
+**Status:** Accepted 2026-11-21 — **Flux installed 2026-11-21**; **stockstalker deployed by Flux since 2026-11-21** (first tenant); pricewatch namespace added 2026-11-29, tenant not yet
 **Date:** 2026-11-21
 
 ## Context
@@ -321,3 +321,57 @@ pinned) and tagged `main`. Then homelab #15 (`cff92d1`).
 - The old ConfigMap `stockstalker-paths-tcb89b8t8t` (not in Flux's
   inventory, only referenced by finished Jobs) deleted by hand.
 - `flux` CLI v2.10.1 installed in WSL at `~/.local/bin/flux`.
+
+## Update 2026-11-29: pricewatch as the second tenant, namespace first
+
+`pricewatch` (private repo) collects product prices from online stores once a
+night. It follows §3 and §7 step 3. Its `Images` workflow publishes
+`ghcr.io/littleandi/pricewatch` and the signed, private deploy artifact
+`pricewatch-deploy`; both were published 2026-11-29.
+
+What the app artifact will run (its `main` on 2026-11-29): PostgreSQL 17 on
+`local-path-retain` (10 Gi, `prune: disabled`), a nightly collection CronJob
+(02:15 Europe/Stockholm, 1 h deadline), and a nightly `pg_dump` (03:30
+Europe/Stockholm, 14 days kept) to an `nfs-client` PVC (`prune: disabled`).
+PostgreSQL requests 128 MiB (limit 512 MiB); each job is limited to 512 MiB or
+less. The manifests pass schema validation and a dump and restore was tested
+locally. Nothing has run on this cluster, and the collection job's limit hasn't
+been checked against a full run.
+
+**Schedules and placement, decided 2026-11-29** (pricewatch PR #2, merged the
+same day; they replace the times above):
+
+- **Why the times change.** Azure uploads at 03:00 UTC from the 01:30 UTC daily
+  snapshot (ADR-0011), and its scope includes this PVC. A 03:30
+  Europe/Stockholm dump is after that snapshot in winter, so the newest off-site
+  dump would be a day old. In summer both are at 01:30 UTC, and the snapshot can
+  miss that night's finished dump.
+- **Both CronJobs in UTC:** collection at 22:00 (latest start 23:00, 1 h
+  deadline, so over by 00:00), dump at 00:15 (latest start 01:15). The
+  collection starts at 23:00 Swedish time in winter and 00:00 in summer. This
+  also avoids 02:15 Europe/Stockholm, which doesn't exist on 2027-03-28.
+  The dump has no time limit, so a retry or a slow dump can still miss the
+  snapshot.
+- **PostgreSQL prefers the workers** (preferred node affinity on
+  `node.kubernetes.io/microk8s-worker`), without requiring one: it can still
+  start on a control-plane node. The `local-path-retain` volume keeps it on the
+  node it first lands on, so check that at the first deploy.
+
+**Namespace first, tenant later.** The tenant's source needs `ghcr-pull` and its
+pods need the database Secret. Both can only be created once the namespace
+exists, so adding the tenant at the same time would alert until they do.
+(stockstalker's tenant also came later, but it waited for the app's artifact;
+its namespace already existed.)
+
+1. This change: Namespace (labelled `homelab/ghcr-pull=true`), `flux` service
+   account and RoleBinding, and the namespace in the `flux-errors` Alert.
+2. By hand: `scripts/ghcr-pull.sh`, then `deploy/create-secrets.sh` in the
+   pricewatch repo (Secret `pricewatch-db`; the password goes in the password
+   manager).
+3. A second PR: `tenants/pricewatch.yaml`, with cosign subject
+   `images.yml@refs/heads/main` of the pricewatch repo.
+4. Verify: one collection job and one backup started by hand (pricewatch
+   `deploy/README.md`).
+
+`flux-errors` covers reconciliation only. A failed collection or backup Job
+doesn't alert (ADR-0013 has no alerts), as in the 2026-11-18 incident above.

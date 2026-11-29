@@ -9,7 +9,7 @@ that touches `clusters/`.
 |---|---|---|
 | `flux-system/` | `flux-system` | Flux components (generated) + root sync |
 | `infra/` | `infra` (`${KEY}` from `site-values`) | Namespaces, tenant service accounts, Discord alerts |
-| `tenants/` (later) | `tenants` | per app: `OCIRepository` + `Kustomization` of its own artifact |
+| `tenants/` | `tenants` | per app: `OCIRepository` + `Kustomization` of its own artifact |
 
 Objects managed here are changed through git. For hands-on work:
 `flux suspend kustomization <name>`, then `flux resume kustomization <name>`.
