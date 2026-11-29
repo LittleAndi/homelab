@@ -1,6 +1,6 @@
 # ADR-0018: GitOps Deploys with Flux from OCI Artifacts
 
-**Status:** Accepted 2026-11-21 — **Flux installed 2026-11-21**; **stockstalker deployed by Flux since 2026-11-21** (first tenant); pricewatch namespace and tenant added 2026-11-29 (second tenant, first deploy not yet verified)
+**Status:** Accepted 2026-11-21 — **Flux installed 2026-11-21**; **stockstalker deployed by Flux since 2026-11-21** (first tenant); **pricewatch deployed by Flux since 2026-11-29** (second tenant)
 **Date:** 2026-11-21
 
 ## Context
@@ -392,3 +392,26 @@ To verify after the merge, in this order:
   the 512 MiB limit. Don't start it close to the scheduled 22:00 UTC run:
   `concurrencyPolicy` doesn't cover manual jobs, so both would collect at once.
 - One backup job started by hand lists a dump.
+
+## Update 2026-11-29: pricewatch deployed by Flux, first jobs verified
+
+PR #20 merged 20:24 UTC. Checked read-only, then with one collection job and one
+backup job started by hand:
+
+- Source `SourceVerified=True` on `main@sha256:f815ae15…` (pricewatch
+  `sha-3f8a1a5`); Kustomization Ready.
+- `postgres-0` (PostgreSQL 17.12) landed on wk1, one of the preferred workers.
+  One readiness probe failed while it initialised; no restarts. Both PVCs bound.
+- `rusta-manual` (on cp1): Job 5 min 38 s including about 1 min before the app
+  started. Run `ok`: 5,285 products, 270 requests, no retries. One
+  `count_mismatch` warning (a category gave 973 of the 974 it reported).
+- Collection memory: highest recorded usage about 101 MiB (working set 94 MiB)
+  against the 512 MiB limit, from Prometheus, 17 samples. A short spike between
+  samples could be missed.
+- `backup-manual`: succeeded in 19 s and wrote a 576 kB dump that passed the
+  script's `pg_restore --list` check.
+- The `UnexpectedJob` events on both CronJobs come from the two manual jobs.
+
+Not yet seen: the scheduled runs (first collection 22:00 UTC, first dump 00:15
+UTC), a dump in the off-site copy, and a restore on the cluster. Failed or
+missed Jobs still don't alert.
