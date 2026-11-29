@@ -1,6 +1,6 @@
 # ADR-0018: GitOps Deploys with Flux from OCI Artifacts
 
-**Status:** Accepted 2026-11-21 — **Flux installed 2026-11-21**; **stockstalker deployed by Flux since 2026-11-21** (first tenant); pricewatch namespace added 2026-11-29, tenant not yet
+**Status:** Accepted 2026-11-21 — **Flux installed 2026-11-21**; **stockstalker deployed by Flux since 2026-11-21** (first tenant); pricewatch namespace and tenant added 2026-11-29 (second tenant, first deploy not yet verified)
 **Date:** 2026-11-21
 
 ## Context
@@ -375,3 +375,20 @@ its namespace already existed.)
 
 `flux-errors` covers reconciliation only. A failed collection or backup Job
 doesn't alert (ADR-0013 has no alerts), as in the 2026-11-18 incident above.
+
+## Update 2026-11-29: pricewatch tenant added (not yet verified)
+
+PR #19 (namespace) was merged, then `ghcr-pull` and `pricewatch-db` were
+created by hand. This change adds `tenants/pricewatch.yaml`, shaped like
+stockstalker's: `pricewatch-deploy:main`, cosign subject = pricewatch's
+`images.yml` on `refs/heads/main`, applied by the namespace's `flux` account,
+no `postBuild`. Once it is merged, a merge to pricewatch's `main` deploys.
+
+To verify after the merge, in this order:
+
+- `OCIRepository` Ready with `SourceVerified=True`; `Kustomization` Ready.
+- Which node `postgres-0` landed on.
+- One collection job started by hand: it ends `ok`, and its memory stays within
+  the 512 MiB limit. Don't start it close to the scheduled 22:00 UTC run:
+  `concurrencyPolicy` doesn't cover manual jobs, so both would collect at once.
+- One backup job started by hand lists a dump.
