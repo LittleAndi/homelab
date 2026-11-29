@@ -34,12 +34,11 @@ When a decision changes, update its **Status** and add a dated
   `scripts/ghcr-pull.sh`. Left: make public app repos' GHCR images public
   as they're added; renew the GHCR PAT before its expiry (password
   manager); **pricewatch** (second tenant, 2026-11-29): before the tenant,
-  fix its collection and backup times in the pricewatch repo (dump done before
-  the 01:30 UTC snapshot, ADR-0011) and decide its node placement; after the
-  namespace, run `scripts/ghcr-pull.sh` and pricewatch's
-  `deploy/create-secrets.sh`,
-  add `tenants/pricewatch.yaml` in a second PR, then run one collection and
-  one backup job by hand; no alert for failed Jobs yet; later decide on
+  merge pricewatch PR #2 (UTC times ahead of the 01:30 UTC snapshot, prefer
+  workers); after the namespace, run `scripts/ghcr-pull.sh` and pricewatch's
+  `deploy/create-secrets.sh`, add `tenants/pricewatch.yaml` in a second PR,
+  check which node PostgreSQL landed on, then run one collection and one backup
+  job by hand; no alert for failed Jobs yet; later decide on
   `HelmRelease`s for the Helm-installed apps.
 - **ADR-0017**: ZFS mirror `tank` (`media` no off-site, `archive` off-site,
   `backup`) decided 2026-10-28; created 2026-10-29 (datasets, Sanoid). `tank/nosnap` + `[nosnap]` share added;

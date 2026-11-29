@@ -338,24 +338,24 @@ less. The manifests pass schema validation and a dump and restore was tested
 locally. Nothing has run on this cluster, and the collection job's limit hasn't
 been checked against a full run.
 
-**To settle in the pricewatch repo before the tenant PR:**
+**Schedules and placement, decided 2026-11-29** (pricewatch PR #2, open; merge
+it before the tenant PR):
 
-- **Backup times don't fit ADR-0011.** Azure uploads at 03:00 UTC from the
-  01:30 UTC daily snapshot, and its scope includes this PVC. 03:30
-  Europe/Stockholm is 02:30 UTC in winter, after the snapshot, so the newest
-  off-site dump would be a day old. In summer it is 01:30 UTC, the same time as
-  the snapshot, which can then miss that night's finished dump. The hourly
-  replication to `hgst` isn't affected beyond its usual lag.
-  - Move both CronJobs, not only the dump: in winter the collection may run
-    until 02:15 UTC (01:15 UTC start, 1 h deadline).
-  - Set both in UTC: collection finished before the dump starts, dump finished
-    before 01:30 UTC. Allow for `startingDeadlineSeconds` (1 h on both), which
-    permits a late start. UTC also avoids 02:15 Europe/Stockholm, a time that
-    doesn't exist on 2027-03-28.
-- **Node placement is undecided.** The manifests set no node preference, and the
-  `local-path-retain` volume ties PostgreSQL to the node it's first scheduled
-  on, which can be a 3 GB control-plane node. Either accept that or prefer the
-  workers; decide before the first deploy.
+- **Why the times change.** Azure uploads at 03:00 UTC from the 01:30 UTC daily
+  snapshot (ADR-0011), and its scope includes this PVC. A 03:30
+  Europe/Stockholm dump is after that snapshot in winter, so the newest off-site
+  dump would be a day old. In summer both are at 01:30 UTC, and the snapshot can
+  miss that night's finished dump.
+- **Both CronJobs in UTC:** collection at 22:00 (latest start 23:00, 1 h
+  deadline, so over by 00:00), dump at 00:15 (latest start 01:15). The
+  collection starts at 23:00 Swedish time in winter and 00:00 in summer. This
+  also avoids 02:15 Europe/Stockholm, which doesn't exist on 2027-03-28.
+  The dump has no time limit, so a retry or a slow dump can still miss the
+  snapshot.
+- **PostgreSQL prefers the workers** (preferred node affinity on
+  `node.kubernetes.io/microk8s-worker`), without requiring one: it can still
+  start on a control-plane node. The `local-path-retain` volume keeps it on the
+  node it first lands on, so check that at the first deploy.
 
 **Namespace first, tenant later.** The tenant's source needs `ghcr-pull` and its
 pods need the database Secret. Both can only be created once the namespace
