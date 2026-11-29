@@ -33,9 +33,8 @@ When a decision changes, update its **Status** and add a dated
   since 2026-11-21 (a merge to its `main` deploys); pull secrets via
   `scripts/ghcr-pull.sh`. Left: make public app repos' GHCR images public
   as they're added; renew the GHCR PAT before its expiry (password
-  manager); **pricewatch** (second tenant, 2026-11-29): before the tenant,
-  merge pricewatch PR #2 (UTC times ahead of the 01:30 UTC snapshot, prefer
-  workers); after the namespace, run `scripts/ghcr-pull.sh` and pricewatch's
+  manager); **pricewatch** (second tenant, 2026-11-29): UTC schedules and
+  worker preference merged (pricewatch PR #2); after the namespace, run `scripts/ghcr-pull.sh` and pricewatch's
   `deploy/create-secrets.sh`, add `tenants/pricewatch.yaml` in a second PR,
   check which node PostgreSQL landed on, then run one collection and one backup
   job by hand; no alert for failed Jobs yet; later decide on

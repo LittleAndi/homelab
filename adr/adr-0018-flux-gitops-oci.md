@@ -338,8 +338,8 @@ less. The manifests pass schema validation and a dump and restore was tested
 locally. Nothing has run on this cluster, and the collection job's limit hasn't
 been checked against a full run.
 
-**Schedules and placement, decided 2026-11-29** (pricewatch PR #2, open; merge
-it before the tenant PR):
+**Schedules and placement, decided 2026-11-29** (pricewatch PR #2, merged the
+same day; they replace the times above):
 
 - **Why the times change.** Azure uploads at 03:00 UTC from the 01:30 UTC daily
   snapshot (ADR-0011), and its scope includes this PVC. A 03:30
