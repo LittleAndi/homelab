@@ -43,13 +43,13 @@ When a decision changes, update its **Status** and add a dated
   `hgst/bulk` + `[bulk]` kept for now. Left: old container is Hot, 1,139 GB in 3.85M files (~209
   kr/month): listed 2026-10-28; games + build output deleted, first batch
   2026-12-04 (93.2 GB, checked, deleted from Azure: **~959 GB, ~2.32M files
-  left**; December ~97 GB used by 6 Dec, the off-site account pulls ~1 GB/day,
-  cause open); prune more if wanted, then a paid batch + ~4 free months,
+  left**; December 88.5 GB on the billed meter by 7 Dec; budget by the
+  billed meter, not Azure Monitor); prune more if wanted, then a paid batch + ~4 free months,
   est. ~675 kr alone; with the second account `{docs-azure-account}`
   (706 GB, mostly Cool, unencrypted; 170 GB duplicate pictures to delete
   after an MD5 check; one large file being pulled from spare free
   allowance: 85 of 215 GB home 2026-11-08, ~130 GB to go, waits for a month
-  with allowance left; November ended ~105.6 GB) ~740–1,044 kr jointly
+  with allowance left; November billed 87.2 GB) ~740–1,044 kr jointly
   (ADR-0017 §7, log each batch);
   sort irreplaceable data into `tank/archive`, pick its Azure tier, extend
   the off-site sync; delete the old migration container (ask first);
