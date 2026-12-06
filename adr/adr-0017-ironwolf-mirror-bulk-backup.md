@@ -264,6 +264,19 @@ added in this ADR, no new Update section per batch.
 | 2026-10 | dry run + **deleted** build output and package caches (1,517,218 files, 39.3 GB; `packages/` only next to a `.sln`/`.csproj`) | ~8 (two listings) | ~430 GB | 1,052 GB, 2.33M files |
 | 2026-10 | first large file from the second account (Cool, 215 GB; pulled, then deleted from Azure). **October total ~234 GB** (~19 GB before it, Azure Monitor `Egress`): ~134 GB billed, est. ~137 kr incl. Cool retrieval | ~215 | — | second account: 1 large file (215 GB) + ~107 GB + 170 GB duplicates |
 | 2026-11 | second large file, first piece (`rclone cat --offset 0 --count 85000000000`, 85.0 GB of 214.7 GB; Cool). ~6.2 GB before it (Azure Monitor `Egress`, 1–8 Nov). **November total so far ~91 GB**: nothing billed, est. ~8.5 kr Cool retrieval | ~91 | — | second account: 129.7 GB of the large file + ~107 GB + 170 GB duplicates |
+| 2026-11 | final: nothing more pulled after 8 Nov. **November total ~105.6 GB** (Azure Monitor `Egress`: 85.0 GB second account, 20.6 GB off-site account, not explained yet): ~5.6 GB billed, est. ~5 kr | ~106 | — | unchanged |
+| 2026-12 | first batch from the old Hot container (`rclone copy … --max-transfer 80G --cutoff-mode soft`, 9,052 files, 93.2 GB, 2 h 13 min) into `tank/media`; sizes, names and empty files checked, then **deleted from Azure** (9,052 files, list from the log, no listing). **December total ~97.2 GB by 6 Dec** (93.2 GB migration account, 4.0 GB off-site account, which pulls ~1 GB/day: cause not found yet) | ~97 | ~523 GB | 958.8 GB, ~2.32M files; second account unchanged |
+
+**Lessons from the first Hot batch (2026-12-04).** rclone's `G` is GiB:
+`--max-transfer 80G` is 85.9 GB, and a soft cutoff lets files in flight
+finish, so it ended at 93.2 GB. Use ~75G to land near 85 GB. Don't run
+`rclone check` or a full listing to verify a batch: listing 2.3M files costs
+a few GB of egress. Verify from the copy log instead (names against disk, no
+partial files, empty files re-checked at the source with `--files-from-raw`)
+and delete the batch with `rclone delete --files-from-raw` built from the
+same log. Priority this month went to the Hot container; the large file in
+the second account stays at 85.0 of 214.7 GB (Cool, ~13 kr/month) until a
+later month has allowance left.
 
 ## Update 2026-10-29: `tank` created
 
