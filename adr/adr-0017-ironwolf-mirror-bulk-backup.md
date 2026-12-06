@@ -252,8 +252,21 @@ Other rules:
 
 **Tracking:** every batch gets a row in the log below (date, GB
 downloaded that month from all sources, cumulative, what's left). Before a
-batch, check the month's earlier rows and the Azure cost view. Rows are
-added in this ADR, no new Update section per batch.
+batch, check the month's earlier rows and the **billed meter** (Cost
+Management, group by Meter, "Standard Data Transfer Out"; the 100 GB free
+allowance applies to it). Don't use Azure Monitor `Egress` for the budget:
+it also counts traffic inside Azure. Rows are added in this ADR, no new
+Update section per batch.
+
+**Why the off-site account showed ~1 GB/day (found 2026-12-07).** The nightly
+sync uploads the one file that changes (0.7–1.1 GiB) and, because of
+`--backup-dir`, first copies yesterday's version server-side into the
+deleted-files area. Monitor counts that read as egress (~90% of the night's
+upload, only in the sync's hour). It isn't a download to the host, and the
+billed meter is lower, consistent with it not being counted: November
+billed 87.2 GB against 105.6 GB in Monitor. Nothing to change in the sync. Query used: Cost Management API,
+`ActualCost`, grouped by `MeterSubCategory` and `Meter` (rate-limited;
+retry with backoff).
 
 | Month | Batch | GB from Azure this month | Migration data home (cumulative) | Not home yet |
 |---|---|---|---|---|
@@ -264,8 +277,8 @@ added in this ADR, no new Update section per batch.
 | 2026-10 | dry run + **deleted** build output and package caches (1,517,218 files, 39.3 GB; `packages/` only next to a `.sln`/`.csproj`) | ~8 (two listings) | ~430 GB | 1,052 GB, 2.33M files |
 | 2026-10 | first large file from the second account (Cool, 215 GB; pulled, then deleted from Azure). **October total ~234 GB** (~19 GB before it, Azure Monitor `Egress`): ~134 GB billed, est. ~137 kr incl. Cool retrieval | ~215 | — | second account: 1 large file (215 GB) + ~107 GB + 170 GB duplicates |
 | 2026-11 | second large file, first piece (`rclone cat --offset 0 --count 85000000000`, 85.0 GB of 214.7 GB; Cool). ~6.2 GB before it (Azure Monitor `Egress`, 1–8 Nov). **November total so far ~91 GB**: nothing billed, est. ~8.5 kr Cool retrieval | ~91 | — | second account: 129.7 GB of the large file + ~107 GB + 170 GB duplicates |
-| 2026-11 | final: nothing more pulled after 8 Nov. **November total ~105.6 GB** (Azure Monitor `Egress`: 85.0 GB second account, 20.6 GB off-site account, not explained yet): ~5.6 GB billed, est. ~5 kr | ~106 | — | unchanged |
-| 2026-12 | first batch from the old Hot container (`rclone copy … --max-transfer 80G --cutoff-mode soft`, 9,052 files, 93.2 GB, 2 h 13 min) into `tank/media`; sizes, names and empty files checked, then **deleted from Azure** (9,052 files, list from the log, no listing). **December total ~97.2 GB by 6 Dec** (93.2 GB migration account, 4.0 GB off-site account, which pulls ~1 GB/day: cause not found yet) | ~97 | ~523 GB | 958.8 GB, ~2.32M files; second account unchanged |
+| 2026-11 | final: nothing more pulled after 8 Nov. **Billed meter (Cost Management, "Standard Data Transfer Out"): 87.2 GB, SEK 0.** Azure Monitor `Egress` said ~105.6 GB, but it also counts the off-site backup's copies inside Azure (see note below) | ~87 | — | unchanged |
+| 2026-12 | first batch from the old Hot container (`rclone copy … --max-transfer 80G --cutoff-mode soft`, 9,052 files, 93.2 GB, 2 h 13 min) into `tank/media`; sizes, names and empty files checked, then **deleted from Azure** (9,052 files, list from the log, no listing). **Billed meter 88.5 GB by 7 Dec** (Monitor: 93.2 GB migration account + 4.0 GB off-site account; reporting lags, unit not confirmed) | ~97 | ~523 GB | 958.8 GB, ~2.32M files; second account unchanged |
 
 **Lessons from the first Hot batch (2026-12-04).** rclone's `G` is GiB:
 `--max-transfer 80G` is 85.9 GB, and a soft cutoff lets files in flight
