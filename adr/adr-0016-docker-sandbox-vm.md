@@ -266,6 +266,40 @@ First session: `sbx run claude --clone` on this repo (sandbox
   hits the ceiling. VM-level usage (`free -m` in VM 111 during a session)
   not measured yet.
 
+## Update 2026-12-17: one service on the tailnet as a Tailscale Service
+
+An agent UI app installed in the VM runs a local HTTP server on a fixed port
+(17483, loopback only). It is published to members as a Tailscale Service,
+`https://<name>.{tailnet}.ts.net`, not as a port on the sandbox's own name and
+never via Funnel:
+
+    sudo tailscale serve --service=svc:<name> --https=443 http://127.0.0.1:17483
+
+- **Why a service:** its own MagicDNS name and HTTPS certificate, and a policy
+  target (`svc:<name>`) that is separate from `tag:sandbox`, so SSH access and
+  app access are granted independently.
+- **Needs the tailnet policy (admin console, not this repo):** the host must
+  be approved for the service, either by hand or with
+  `autoApprovers.services` (`svc:<name>` → `tag:sandbox`); a grant from
+  `autogroup:member` to `svc:<name>` on `tcp:443`; HTTPS certificates enabled
+  for the tailnet. Add a `tests` entry so a save fails if members lose it.
+- **Scope:** `tag:sandbox` still answers but never initiates; SSH on 22 is
+  unchanged. The VM's input chains accept `tailscale0`, so no firewall change;
+  the outbound drop to `tailscale0` (script 12) is unaffected.
+- **Persistence:** the serve config survives restarts. Undo with
+  `tailscale serve clear svc:<name>`.
+- **Risk accepted:** the server fronts an agent that edits and runs code, and
+  every member device can reach it. Its own check is the gate: an
+  unauthenticated request gets 403 `capability_required` (a launch token is
+  needed); the token scheme itself was not assessed.
+- **Status:** live 2026-12-17. The service was defined in the admin console,
+  the VM host approved and the grant added. Checked from a member device: TCP
+  443 connects, HTTPS has a valid certificate, the app answers 403 without the
+  token. A first try with a plain `tailscale serve --tcp` forward on the
+  sandbox name was removed. From WSL the new service address is not reachable
+  (Windows is); test from Windows.
+- Not scripted: done by hand on the VM. Add it to script 12 if it stays.
+
 ## Open items
 
 - ~~Decide the workload.~~ Docker Sandboxes, 2026-10-28.
@@ -286,3 +320,5 @@ First session: `sbx run claude --clone` on this repo (sandbox
   Done 2026-10-28 (script 12).
 - Phone apps (Nextcloud, HA) away from home after the policy change.
 - Decide whether the LAN SSH rule can go (then no DHCP reservation needed).
+- Add a `tests` entry for the service grant in the tailnet policy.
+- Script the `tailscale serve --service` line into script 12 or remove it.

@@ -62,7 +62,8 @@ When a decision changes, update its **Status** and add a dated
   --clone` trial 2026-10-28 fits in 2 GB for docs/git work. Left: renew the
   `claude-homelab` token by 2026-11-27; VM-level memory during a session,
   3 GB if a build needs it; phone apps away from home; keep or drop the LAN SSH rule
-  (DHCP reservation for `{workstation-ip}` if kept).
+  (DHCP reservation for `{workstation-ip}` if kept). Since 2026-12-17 one agent UI is live as a Tailscale Service on the VM
+  (HTTPS, members only); left: a policy test for it, script it or remove it.
 - **ADR-0015**: Discord notifications live 2026-10-26 (smartd, zed, failed
   backup units, Proxmox jobs); `default-matcher` (mail) disabled. Nothing
   left.
