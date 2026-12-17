@@ -268,6 +268,9 @@ First session: `sbx run claude --clone` on this repo (sandbox
 
 ## Update 2026-12-17: one service on the tailnet as a Tailscale Service
 
+*Kept as the recipe for exposing a service from the sandbox. The trial
+instance was removed the same day, see the update below.*
+
 An agent UI app installed in the VM runs a local HTTP server on a fixed port
 (17483, loopback only). It is published to members as a Tailscale Service,
 `https://<name>.{tailnet}.ts.net`, not as a port on the sandbox's own name and
@@ -292,13 +295,26 @@ never via Funnel:
   every member device can reach it. Its own check is the gate: an
   unauthenticated request gets 403 `capability_required` (a launch token is
   needed); the token scheme itself was not assessed.
-- **Status:** live 2026-12-17. The service was defined in the admin console,
+- **Status:** was live 2026-12-17, removed the same day (below). The service was defined in the admin console,
   the VM host approved and the grant added. Checked from a member device: TCP
   443 connects, HTTPS has a valid certificate, the app answers 403 without the
   token. A first try with a plain `tailscale serve --tcp` forward on the
   sandbox name was removed. From WSL the new service address is not reachable
   (Windows is); test from Windows.
-- Not scripted: done by hand on the VM. Add it to script 12 if it stays.
+- Was done by hand on the VM, never scripted.
+
+## Update 2026-12-17: trial service and app removed
+
+The agent UI app and its Tailscale Service were taken down again the same
+day; the recipe above stays for later.
+
+- **VM:** `tailscale serve clear svc:<name>` (no serve config, no advertised
+  services left) and the app's package purged. Dependencies pulled in for it
+  (and one library added by hand) were left installed on purpose: an
+  `apt autoremove` dry run also lists packages that predate the app.
+- **Tailnet (admin console):** the service definition, and any grant or
+  auto-approver added for it, are removed there by hand, not from this repo.
+- Nothing from this trial is live: no service, no extra open port.
 
 ## Open items
 
@@ -320,5 +336,5 @@ never via Funnel:
   Done 2026-10-28 (script 12).
 - Phone apps (Nextcloud, HA) away from home after the policy change.
 - Decide whether the LAN SSH rule can go (then no DHCP reservation needed).
-- Add a `tests` entry for the service grant in the tailnet policy.
-- Script the `tailscale serve --service` line into script 12 or remove it.
+- When a service is exposed again: add a policy `tests` entry for its grant,
+  and script the `tailscale serve --service` line into script 12.
