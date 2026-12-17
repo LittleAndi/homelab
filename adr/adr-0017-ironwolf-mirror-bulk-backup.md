@@ -367,3 +367,15 @@ later month has allowance left.
 - Delete the old migration container or account once everything is home
   (ask first).
 - Decide which backups go to `tank/backup` (PC, vzdump/PBS, k8s replica).
+
+## Update 2026-12-09: `[media]` share
+
+- **Samba share `[media]`** → `/tank/media`, same settings as `[nosnap]`
+  (`smb.conf.bak-2026-12-09` on the host). It's the place for files that
+  should be mirrored and snapshotted but have no off-site copy.
+- The dataset's existing files were owned by `root` (copied in on the host),
+  so `/tank/media` was `chown -R`'d to the share user. Write access checked
+  on the host as that user.
+- Later copies into `tank/media` run as `root` (§3 batches) need the same
+  `chown`, or the files are read-only over the share.
+- `[bulk]` still points at `/hgst/bulk` (single disk, no redundancy).
