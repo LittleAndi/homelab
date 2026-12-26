@@ -1,6 +1,6 @@
 # ADR-0008: Proxmox VE + ZFS + 5-VM MicroK8s Cluster
 
-**Status:** Accepted — deployed and verified 2026-09-21; workers cut to 3 GB 2026-10-27; host updated to kernel 7.0.14-26 2026-10-31; Entra ID sign-in realm added 2026-10-31; first real power-off and start with `scripts/graceful-shutdown.sh` 2026-11-12/13. Supersedes ADR-0004 and ADR-0006.
+**Status:** Accepted — deployed and verified 2026-09-21; workers cut to 3 GB 2026-10-27; host updated to kernel 7.0.14-26 2026-10-31; Entra ID sign-in realm added 2026-10-31; first real power-off and start with `scripts/graceful-shutdown.sh` 2026-11-12/13; host on PVE 9.3.1 and nodes on kernel 7.0.0-56 2026-12-26. Supersedes ADR-0004 and ADR-0006.
 
 > The Decision section below is the original proposal. The dated Update
 > sections record what changed on the way to the deployed state; where they
@@ -341,6 +341,59 @@ power button was pressed. Both paths had only run against a stubbed `ssh`.
 - **The `reboot` path has still not run for real.** The 2026-10-31 reboot was
   done by hand.
 
+## Update 2026-12-26: monthly updates; first real `reboot` run
+
+All times CET. Host and nodes were updated in one evening:
+
+1. **cp1 first, as a test:** drained, updated, rebooted into Ubuntu 7.0.0-56 and
+   uncordoned (20:17).
+2. **The other four nodes:** same packages installed one node at a time, not
+   drained and not rebooted (20:25–20:28).
+3. **Host:** 143 packages upgraded, 9 new (PVE 9.3.1, QEMU 11.1.3, kernel
+   7.0.14-36), 20:33–20:35. The host reboot then started the other nodes on
+   their new kernel, so there was one outage instead of a rolling one.
+
+Afterwards: all nodes Ready on 7.0.0-56, three datastore masters, pools
+healthy, 35/35 scrape targets up, Flux synced, Nextcloud and Home Assistant
+answering. `multipath-tools` is a new dependency of `libpve-storage-perl`; it
+has claimed no disks.
+
+**The `reboot` path works, but needed `--force`.**
+
+- The first run stopped after its 300 s wait without rebooting, as designed:
+  the Nextcloud pod stayed `Terminating` on cp3, whose kubelet kept restarting
+  the container. The database had stopped cleanly.
+- The second run, with `--force`, rebooted at 20:49. The host was back at 20:53
+  and Nextcloud at 20:55. Nextcloud was down for about 20 minutes, some 13 of
+  them because of the stuck pod.
+- `start` can't recover from this state: it waits for the same stuck pod.
+
+**Why the pod got stuck: the nodes lost contact with each other.**
+
+- From about 20:35:20 to 20:36:02 the workers couldn't renew their leases, and
+  dqlite connections between the control-plane nodes ended in `connection timed
+  out`. The script deleted the pod in the middle of this, at 20:35:37.
+- Disk wait on the host and nodes stayed near zero, so this was the network,
+  not storage.
+- The host package install had finished at 20:35:15. It upgraded `ifupdown2`,
+  `pve-firewall` and `proxmox-firewall` and reapplied the kernel's `sysctl`
+  settings at 20:35:09. Which of these interrupted the traffic, if any, is not
+  established.
+- On 2026-10-31 host packages had also been installed shortly before the pods
+  got stuck. On 2026-11-12 nothing was installed first, and no pod got stuck.
+- **Until this is understood:** after installing host packages, wait a few
+  minutes and check that no pod is unhealthy and leases renew before running
+  `graceful-shutdown.sh`.
+
+**Lock errors during downloads.** cp2 logged 12 "database is locked" errors and
+cp3 2 between 20:24 and 20:26, while four nodes downloaded packages in parallel
+and cp2 and cp3 installed theirs. There were none while wk1 and wk2 installed.
+That fits disk load as a contributor, but doesn't prove it. Next time, download
+on one node at a time.
+
+The host was also powered off cleanly and started again on 2026-12-21
+(07:55–08:05). The reason wasn't recorded.
+
 ## Open items
 
 - ~~Confirm a full Entra login at `https://pve.{tailnet}.ts.net`.~~ Done
@@ -376,10 +429,14 @@ power button was pressed. Both paths had only run against a stubbed `ssh`.
   host, reboot if the kernel or `pve-*` changed (needs an OK; the VMs and
   the cluster go down with it), then check the cluster, HA and the timers.~~
   Done 2026-10-31 (see Update).
-- Node kernels: rolling update to Ubuntu 7.0.0-43 once it's released, one node
-  at a time. Watch for pods stuck in `Terminating` while draining (see Update).
-- Find out why the kubelets missed the pod deletions on 2026-10-31.
-- Run `scripts/graceful-shutdown.sh reboot` for real at the next host reboot;
-  `poweroff` and `start` ran 2026-11-12/13 (see Update).
+- ~~Node kernels: rolling update to Ubuntu 7.0.0-43 once it's released, one node
+  at a time.~~ Done 2026-11-06; on 7.0.0-56 since 2026-12-26.
+- Find out what interrupts traffic between the nodes after a host package
+  install, so that kubelets miss pod deletions (2026-10-31 and 2026-12-26, see
+  Update).
+- ~~Run `scripts/graceful-shutdown.sh reboot` for real at the next host
+  reboot.~~ Done 2026-12-26, with `--force` (see Update).
+- Let `graceful-shutdown.sh` check for unhealthy pods and stale leases before it
+  stops anything.
 - Role of the 1TB HDD(s) and the planned 6TB drive(s) under this design (see ADR-0009).
   Live host shows one 1 TB HGST (`sdc`, blank) and a 512 GB Samsung SSD with NTFS (`sdd`).
