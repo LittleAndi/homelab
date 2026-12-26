@@ -394,6 +394,27 @@ on one node at a time.
 The host was also powered off cleanly and started again on 2026-12-21
 (07:55–08:05). The reason wasn't recorded.
 
+## Update 2026-12-26: health check before anything stops
+
+`graceful-shutdown.sh` now checks the cluster as part of `check`, so `reboot`
+and `poweroff` do it before they stop anything:
+
+- **Host packages unchanged for 5 minutes** and `apt` not running (waits up to 6
+  minutes). Both times pods got stuck, packages had just been installed.
+- **30 seconds in a row** with all nodes Ready, all pods healthy and every node
+  lease renewed within 20 s (waits up to 3 minutes). A single look could miss a
+  gap like the one above; leases normally renew within about 10 s.
+- If either fails, it says why and leaves everything running. With `--force` it
+  checks once, warns and continues.
+- Any unhealthy pod blocks a normal reboot, also one unrelated to Nextcloud.
+
+Tested against a stubbed `ssh` (healthy, stuck pod, stale lease, failing
+`kubectl`, short glitch, recent packages, `apt` busy, `--force`), and `check`
+against the live cluster. A real `reboot` with it hasn't run yet.
+
+This avoids the known trigger; it doesn't explain why traffic between the nodes
+stops, so that item stays open.
+
 ## Open items
 
 - ~~Confirm a full Entra login at `https://pve.{tailnet}.ts.net`.~~ Done
@@ -436,7 +457,7 @@ The host was also powered off cleanly and started again on 2026-12-21
   Update).
 - ~~Run `scripts/graceful-shutdown.sh reboot` for real at the next host
   reboot.~~ Done 2026-12-26, with `--force` (see Update).
-- Let `graceful-shutdown.sh` check for unhealthy pods and stale leases before it
-  stops anything.
+- ~~Let `graceful-shutdown.sh` check for unhealthy pods and stale leases before
+  it stops anything.~~ Done 2026-12-26 (see Update).
 - Role of the 1TB HDD(s) and the planned 6TB drive(s) under this design (see ADR-0009).
   Live host shows one 1 TB HGST (`sdc`, blank) and a 512 GB Samsung SSD with NTFS (`sdd`).

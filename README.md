@@ -106,8 +106,8 @@ When a decision changes, update its **Status** and add a dated
   `scripts/graceful-shutdown.sh` replaces the host's copy. 2026-12-26: host on
   PVE 9.3.1 and kernel 7.0.14-36, nodes on 7.0.0-56. Left: find out what
   interrupts traffic between the nodes after a host package install (kubelets
-  missed pod deletions 2026-10-31 and 2026-12-26); until then, check cluster
-  health before running the script.
+  missed pod deletions 2026-10-31 and 2026-12-26); the script checks
+  cluster health first since 2026-12-26.
 - **ADR-0008 (dqlite, 2026-11-21)**: "database is locked" in kubelite on
   the control plane every day, rising on cp1 15 → 58/day (Nov 14–20),
   surfaced by a Flux alert. Left: find the cause (disk latency on the
@@ -121,7 +121,7 @@ When a decision changes, update its **Status** and add a dated
 - **ADR-0008 (power-off, 2026-11-13)**: first real `poweroff` (2026-11-12) and
   `start` (2026-11-13) with `scripts/graceful-shutdown.sh`; both worked as
   written. `reboot` ran for real 2026-12-26 and needed `--force` (stuck pod).
-  Left: a cluster health check in the script before it stops anything.
+  Health check added the same day. Left: confirm it at the next host reboot.
 - **ADR-0008 (Entra ID, 2026-10-31)**: realm `entra` added, `root@pam` kept as
   the fallback; login confirmed. Left: rotate the client secret by 2028-10-31.
 - **ADR-0009**: HBA (9300-8i, IT mode) installed 2026-10-20; the Seagate on it
