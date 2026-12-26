@@ -8,8 +8,8 @@
 #   scripts/graceful-shutdown.sh poweroff  stop, power off (run `start` after power on)
 #   scripts/graceful-shutdown.sh start     start timers and Nextcloud (also recovers a failed run)
 #
-# Options: --yes skips the prompt. --force continues if pods won't stop in time
-# (the VM shutdown stops them instead).
+# Options: --yes skips the prompt. --force continues if the cluster looks
+# unhealthy, or if pods won't stop in time (the VM shutdown stops them instead).
 set -euo pipefail
 
 HOST=root@192.168.1.10
@@ -19,6 +19,13 @@ NS=nextcloud
 REPLICAS=1
 TIMERS="syncoid-k8s.timer syncoid-ha-backups.timer"
 SERVICES="syncoid-k8s.service syncoid-ha-backups.service"
+# Nodes lost contact right after a host package install, and a kubelet missed the
+# pod deletion (ADR-0008, 2026-12-26). So: packages quiet for this long, then the
+# cluster healthy without a break. Kubelets renew their lease every 10 s.
+PKG_QUIET=300
+LEASE_MAX_AGE=20
+HEALTHY_FOR=30
+HEALTH_LIMIT=180
 
 SSH_OPTS=(-n -o ConnectTimeout=10 -o BatchMode=yes)
 H() { ssh "${SSH_OPTS[@]}" "$HOST" "$@"; }
@@ -49,6 +56,54 @@ nodes_ready() {
   nodes=$(K get nodes --no-headers) || return 1
   [[ -n "$nodes" ]] && ! awk '{print $2}' <<<"$nodes" | grep -qvx Ready
 }
+packages_quiet() {
+  H "! fuser -s /var/lib/dpkg/lock-frontend && log=\$(stat -c %Y /var/log/dpkg.log) && [ \$((\$(date +%s) - log)) -ge $PKG_QUIET ]"
+}
+# Sets PROBLEM when it fails. A failed kubectl counts as unhealthy.
+PROBLEM=""
+cluster_healthy() {
+  local pods bad leases now name renewed at
+  PROBLEM="can't list the nodes, or not all are Ready"
+  nodes_ready || return 1
+  PROBLEM="can't list the pods"
+  pods=$(K get pods -A --no-headers \
+    --field-selector='status.phase!=Succeeded,status.phase!=Failed') || return 1
+  [[ -n "$pods" ]] || return 1
+  bad=$(awk '{split($3, r, "/"); if (r[1] != r[2] || $4 != "Running") printf "%s/%s (%s %s) ", $1, $2, $3, $4}' <<<"$pods")
+  PROBLEM="unhealthy pods: ${bad% }"
+  [[ -z "$bad" ]] || return 1
+  PROBLEM="can't read the node leases"
+  leases=$(K get leases -n kube-node-lease --no-headers \
+    -o custom-columns=N:.metadata.name,T:.spec.renewTime) || return 1
+  [[ -n "$leases" ]] || return 1
+  now=$(ssh "${SSH_OPTS[@]}" "$CP1" date +%s) || return 1
+  while read -r name renewed; do
+    at=$(date -d "$renewed" +%s 2>/dev/null) || return 1
+    PROBLEM="$name last renewed its lease $((now - at)) s ago"
+    (( now - at <= LEASE_MAX_AGE )) || return 1
+    PROBLEM="can't read the node leases"
+  done <<<"$leases"
+  PROBLEM=""
+}
+# Healthy for HEALTHY_FOR seconds in a row, within HEALTH_LIMIT.
+cluster_steady() {
+  local start=$SECONDS since=""
+  echo "waiting: the cluster to be healthy for ${HEALTHY_FOR}s (up to ${HEALTH_LIMIT}s)"
+  while true; do
+    if cluster_healthy; then
+      since=${since:-$SECONDS}
+      if (( SECONDS - since >= HEALTHY_FOR )); then return 0; fi
+    else
+      since=""
+      echo "  not yet: $PROBLEM"
+    fi
+    if (( SECONDS - start >= HEALTH_LIMIT )); then
+      PROBLEM=${PROBLEM:-"not healthy for long enough"}
+      return 1
+    fi
+    sleep 5
+  done
+}
 services_idle() { ! H systemctl is-active --quiet $SERVICES; }
 boot_changed() {
   local now
@@ -70,6 +125,16 @@ check() {
     die "the Azure sync is running; wait for it to finish"
   fi
   echo "ok: Azure sync not running"
+  if [[ "$FORCE" == 1 ]]; then
+    packages_quiet || echo "WARNING: host packages changed in the last ${PKG_QUIET}s, or apt is running; continuing because of --force"
+    cluster_healthy || echo "WARNING: $PROBLEM; continuing because of --force"
+  else
+    wait_for "host packages unchanged for ${PKG_QUIET}s" $((PKG_QUIET + 60)) packages_quiet \
+      || die "apt is still busy on the host, or its package log can't be read. Nothing was stopped"
+    echo "ok: no recent package changes on the host"
+    cluster_steady || die "the cluster isn't healthy: $PROBLEM. Nothing was stopped. Fix it, or re-run with --force"
+    echo "ok: all pods healthy and node leases renewing"
+  fi
   # A machine that reboots during a Tailscale incident can't rejoin the tailnet.
   if curl -s -m 10 https://status.tailscale.com/api/v2/summary.json | grep -q '"incidents":\[{'; then
     echo "WARNING: Tailscale has an open incident; rebooted machines may not rejoin the tailnet"
