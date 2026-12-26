@@ -14,7 +14,7 @@ When a decision changes, update its **Status** and add a dated
 | [0005](adr/adr-0005-storage-tiering.md) | SSD for system/DB, HDD for bulk data | Accepted — implemented via 0008 |
 | [0006](adr/adr-0006-container-platform.md) | Podman | Superseded by 0008 |
 | [0007](adr/adr-0007-application-stack.md) | Compose stack, Tailscale+Caddy, observability | Superseded by 0010 |
-| [0008](adr/adr-0008-proxmox-zfs-microk8s.md) | Proxmox VE + ZFS + 5-VM MicroK8s | Accepted — deployed 2026-09-21; workers 4 → 3 GB 2026-10-27 (cluster 15 GB); host updated 2026-10-31; Entra ID sign-in realm 2026-10-31; first real power-off and start 2026-11-12/13 |
+| [0008](adr/adr-0008-proxmox-zfs-microk8s.md) | Proxmox VE + ZFS + 5-VM MicroK8s | Accepted — deployed 2026-09-21; workers 4 → 3 GB 2026-10-27 (cluster 15 GB); host updated 2026-10-31; Entra ID sign-in realm 2026-10-31; first real power-off and start 2026-11-12/13; PVE 9.3.1 and node kernels 7.0.0-56 2026-12-26 |
 | [0009](adr/adr-0009-storage-expansion-hba.md) | IT-mode HBA for SATA expansion; disk inventory | Accepted — **LSI 9300-8i** (instead of 9211-8i) installed 2026-10-20; 2× used IronWolf 8 TB (instead of 6 TB) installed 2026-10-28, role in 0017 |
 | [0010](adr/adr-0010-nextcloud-microk8s-deployment.md) | Nextcloud on MicroK8s: like-for-like move, Helm chart + own MariaDB, Tailscale operator | **Accepted — migrated 2026-09-26; on 35.0.2 (PHP 8.5.12) since 2026-10-23** |
 | [0011](adr/adr-0011-snapshots-backup-hgst.md) | Sanoid snapshots, HGST pool for local backup + bulk data (SMB), Azure from snapshot | Accepted — implemented 2026-09-26; Azure sync since 2026-10-26 |
@@ -34,8 +34,9 @@ When a decision changes, update its **Status** and add a dated
   `scripts/ghcr-pull.sh`. Left: make public app repos' GHCR images public
   as they're added; renew the GHCR PAT before its expiry (password
   manager); **pricewatch** (second tenant, 2026-11-29): deployed
-  by Flux, a manual collection and backup verified; left: check the first
-  scheduled runs and that a dump reaches the off-site copy, test a restore on
+  by Flux, a manual collection and backup verified, scheduled runs checked
+  2026-12-26 (last three days complete); left: check that a dump reaches the
+  off-site copy, test a restore on
   the cluster, alert on failed or missed Jobs; later decide on `HelmRelease`s
   for the Helm-installed apps.
 - **ADR-0017**: ZFS mirror `tank` (`media` no off-site, `archive` off-site,
@@ -102,9 +103,11 @@ When a decision changes, update its **Status** and add a dated
   Left: grow a node again if Grafana shows it tight. Host zram: optional,
   not decided.
 - **ADR-0008 (updates, 2026-10-31)**: host packages and kernel 7.0.14-26 done;
-  `scripts/graceful-shutdown.sh` replaces the host's copy. Left: node kernels
-  to Ubuntu 7.0.0-43 once released (rolling); find out why kubelets missed pod
-  deletions during the reboot.
+  `scripts/graceful-shutdown.sh` replaces the host's copy. 2026-12-26: host on
+  PVE 9.3.1 and kernel 7.0.14-36, nodes on 7.0.0-56. Left: find out what
+  interrupts traffic between the nodes after a host package install (kubelets
+  missed pod deletions 2026-10-31 and 2026-12-26); until then, check cluster
+  health before running the script.
 - **ADR-0008 (dqlite, 2026-11-21)**: "database is locked" in kubelite on
   the control plane every day, rising on cp1 15 → 58/day (Nov 14–20),
   surfaced by a Flux alert. Left: find the cause (disk latency on the
@@ -113,10 +116,12 @@ When a decision changes, update its **Status** and add a dated
   syncs of 0.25 s or more, but the txg metric had a clock bug and missed
   many txgs (fixed), so that figure isn't reliable. `slow-txg-log` runs on
   the host since 2026-11-26. Next: compare it with the dqlite journals (from
-  about 11-29); check dqlite leader changes and snapshots.
+  about 11-29); check dqlite leader changes and snapshots. 2026-12-26: cp1 down
+  to 0–18 a day since 12-16; a burst on cp2 during parallel package downloads.
 - **ADR-0008 (power-off, 2026-11-13)**: first real `poweroff` (2026-11-12) and
   `start` (2026-11-13) with `scripts/graceful-shutdown.sh`; both worked as
-  written. Left: run the `reboot` path for real at the next host reboot.
+  written. `reboot` ran for real 2026-12-26 and needed `--force` (stuck pod).
+  Left: a cluster health check in the script before it stops anything.
 - **ADR-0008 (Entra ID, 2026-10-31)**: realm `entra` added, `root@pam` kept as
   the fallback; login confirmed. Left: rotate the client secret by 2028-10-31.
 - **ADR-0009**: HBA (9300-8i, IT mode) installed 2026-10-20; the Seagate on it
