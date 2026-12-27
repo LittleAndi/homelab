@@ -1,6 +1,6 @@
 # ADR-0019: Public Apps through Cloudflare Tunnel, One Tunnel per App
 
-**Status:** Accepted 2026-12-27 — namespace for `stegtavling` added; tunnel and app not deployed yet
+**Status:** Accepted 2026-12-27 — tenant `stegtavling` added, not yet verified
 **Date:** 2026-12-27
 
 ## Context
@@ -60,3 +60,12 @@ about 110 MiB in total, with limits of 64 (nginx), 192 (API) and 128 MiB
 - From a pod labelled `app=cloudflared` in the namespace, a LAN address is not
   reachable (the policies have not been tested on this cluster).
 - One backup job started by hand writes a copy.
+
+## Update 2026-12-27: stegtavling tenant added (not yet verified)
+
+The namespace was merged (PR #29) and the app's `main` published its signed
+artifact `stegtavling-deploy` (`sha-5ff8f48`). This change adds
+`tenants/stegtavling.yaml`, shaped like pricewatch's: cosign subject =
+stegtavling's `images.yml` on `refs/heads/main`. Merge it only when
+`ghcr-pull` and `cloudflare-tunnel` exist in the namespace; until then the
+source or `cloudflared` fails and alerts. Then run the verification above.
