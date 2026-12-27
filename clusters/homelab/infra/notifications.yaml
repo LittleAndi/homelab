@@ -40,3 +40,9 @@ spec:
     - kind: Kustomization
       name: "*"
       namespace: pricewatch
+    - kind: OCIRepository
+      name: "*"
+      namespace: stegtavling
+    - kind: Kustomization
+      name: "*"
+      namespace: stegtavling

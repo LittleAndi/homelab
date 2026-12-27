@@ -5,3 +5,4 @@ resources:
   - flux-monitoring.yaml
   - stockstalker.yaml
   - pricewatch.yaml
+  - stegtavling.yaml
