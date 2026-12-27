@@ -12,7 +12,7 @@ ADR-0013) and nothing is open inbound (ADR-0018).
 
 ## Decision
 
-- **Cloudflare Tunnel with an own domain** (decided by Lasse 2026-12-27).
+- **Cloudflare Tunnel with an own domain** (decided 2026-12-27).
   `cloudflared` connects outbound, so no port is opened in the router and the
   home IP isn't published. Cloudflare terminates TLS and can see the traffic.
 - **One tunnel per app, in the app's namespace.** `cloudflared` is part of the
@@ -72,7 +72,7 @@ source or `cloudflared` fails and alerts. Then run the verification above.
 
 ## Update 2026-12-27: stegtavling deployed and verified
 
-PR #30 merged 22:33 UTC. Checked by Lasse on the cluster and from outside:
+PR #30 merged 22:33 UTC. Checked on the cluster and from outside:
 
 - `OCIRepository` and `Kustomization` Ready; `stegtavling` 2/2 and `cloudflared`
   1/1. Later merges to the app's `main` deployed on their own.
@@ -92,12 +92,19 @@ and a restore.
 
 ## Update 2026-12-28: Pod Security `restricted` on the public app's namespace
 
-From a security review of the public app, requested by Lasse. The app's artifact
+From a security review of the public app. The app's artifact
 is applied with `admin` in its namespace, so a bad artifact could create a
 privileged pod and reach the node. The `stegtavling` namespace now has
-`pod-security.kubernetes.io/enforce: restricted`. The `flux` service account
-can't change namespace labels, so the app repo can't lift it. The next public
-app should have the same label.
+`pod-security.kubernetes.io/enforce: restricted`. The next public app should
+have the same label.
+
+**The label alone doesn't stop a bad artifact.** The `flux` service account
+can't change namespace labels itself, but its `admin` role lets it create a Flux
+`Kustomization` in the namespace. One without `serviceAccountName` is applied by
+kustomize-controller as `cluster-admin`, which could lift the label or create a
+privileged pod in another namespace. Closing this needs the kustomize-controller
+lockdown (`--default-service-account`), an ADR-0018 change in its own PRs. Until
+that is live, the label only stops pods created directly by the artifact.
 
 - The app, `cloudflared` and backup pods pass the `restricted` checks (evaluated
   with the Kubernetes policy library, not yet on the cluster). Running pods
