@@ -431,3 +431,29 @@ password manager CLI; only its expiry date is kept there.
   mode in the script and keeps the old expiry date.
 
 Steps: `clusters/homelab/README.md`, "GHCR token".
+
+## Update 2026-12-28: kustomize-controller lockdown, step 1 of 2
+
+**Finding.** §3 says an app artifact "can't touch other namespaces or
+cluster-scoped objects, whatever it contains". That is wrong. Flux's
+`flux-edit` ClusterRole is aggregated into the built-in `admin` role, so each
+tenant's `flux` account can create a `Kustomization` in its namespace. One
+without `serviceAccountName` is applied by kustomize-controller as itself,
+`cluster-admin`. A bad artifact could therefore change anything in the cluster.
+Checked by SubjectAccessReview for all three tenants (create `Kustomization`:
+allowed; patch the Namespace: denied); not tried with a real artifact. No
+unexpected `Kustomization` exists: only the three root ones and one per tenant.
+
+**Decision.** Flux's multi-tenancy settings on kustomize-controller, in two
+merges so that Flux can't lock itself out:
+
+1. The root Kustomizations (`flux-system`, `infra`, `tenants`) name
+   `serviceAccountName: kustomize-controller`, the account they already run as.
+   No change in permissions.
+2. When those are Ready: `--default-service-account=default` and
+   `--no-cross-namespace-refs=true`. A `Kustomization` without an account then
+   runs as its namespace's `default`, which has no rights here, and can't use a
+   source from another namespace. Nothing uses one today.
+
+**Not on notification-controller:** `--no-cross-namespace-refs` there would
+break the `flux-errors` Alert (§5), which lists the tenant namespaces.

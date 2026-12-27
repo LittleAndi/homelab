@@ -41,7 +41,9 @@ When a decision changes, update its **Status** and add a dated
   by Flux, a manual collection and backup verified, scheduled runs checked
   2026-12-26 (last three days complete); left: check that a dump reaches the
   off-site copy, test a restore on
-  the cluster, alert on failed or missed Jobs; later decide on `HelmRelease`s
+  the cluster, alert on failed or missed Jobs; **kustomize-controller
+  lockdown** (2026-12-28, tenants can reach `cluster-admin` until both steps
+  are live and checked); later decide on `HelmRelease`s
   for the Helm-installed apps.
 - **ADR-0017**: ZFS mirror `tank` (`media` no off-site, `archive` off-site,
   `backup`) decided 2026-10-28; created 2026-10-29 (datasets, Sanoid). `tank/nosnap` + `[nosnap]` share added;
