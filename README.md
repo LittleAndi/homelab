@@ -36,8 +36,8 @@ When a decision changes, update its **Status** and add a dated
   signature verified, Discord alerts); **stockstalker deployed by Flux**
   since 2026-11-21 (a merge to its `main` deploys); pull secrets via
   `scripts/ghcr-pull.sh`. Left: make public app repos' GHCR images public
-  as they're added; renew the GHCR PAT before its expiry (password
-  manager); **pricewatch** (second tenant, 2026-11-29): deployed
+  as they're added; renew the GHCR PAT before its expiry (date in
+  the password manager; a new PAT per new private app); **pricewatch** (second tenant, 2026-11-29): deployed
   by Flux, a manual collection and backup verified, scheduled runs checked
   2026-12-26 (last three days complete); left: check that a dump reaches the
   off-site copy, test a restore on

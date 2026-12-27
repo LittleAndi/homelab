@@ -2,10 +2,11 @@
 # Write the GHCR read token (classic PAT, read:packages only) as pull secret
 # `ghcr-pull` into every namespace labelled homelab/ghcr-pull=true, and as
 # `ghcr-flux` into flux-system once Flux is installed (ADR-0018 §4, Update
-# 2026-11-21). Run after creating or rotating the token.
+# 2026-11-21). Needs a new token each run, as the token isn't saved anywhere
+# else; how to create one: clusters/homelab/README.md, "GHCR token".
 #
-#   scripts/ghcr-pull.sh            # asks for the token (not echoed)
-#   GHCR_TOKEN=$(bw get password …) scripts/ghcr-pull.sh
+#   scripts/ghcr-pull.sh            # asks for the token (not echoed);
+#                                   # GHCR_TOKEN in the environment also works
 #   scripts/ghcr-pull.sh --list     # show target namespaces, change nothing
 #
 # Public images need no pull secret: label only namespaces of private apps.

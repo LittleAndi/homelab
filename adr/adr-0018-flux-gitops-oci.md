@@ -415,3 +415,19 @@ backup job started by hand:
 Not yet seen: the scheduled runs (first collection 22:00 UTC, first dump 00:15
 UTC), a dump in the off-site copy, and a restore on the cluster. Failed or
 missed Jobs still don't alert.
+
+## Update 2026-12-28: a new GHCR token for every new private app
+
+The token isn't saved when it's created, so it can't be pasted again when a
+namespace is added. This replaces the 2026-11-21 idea of reading it from the
+password manager CLI; only its expiry date is kept there.
+
+- **Decision:** each new private app gets a newly created classic PAT
+  (`read:packages` only), written with `scripts/ghcr-pull.sh`. The script
+  already writes to every labelled namespace and `flux-system`, so adding an
+  app is also a rotation: the expiry moves forward and the old token can be
+  deleted. Still one token for all.
+- **Rejected:** copying the secret from an existing namespace. It needs a new
+  mode in the script and keeps the old expiry date.
+
+Steps: `clusters/homelab/README.md`, "GHCR token".
