@@ -89,3 +89,19 @@ the zone needs the same: check for `cf-cache-status: DYNAMIC` on the page.
 
 Not yet seen: the scheduled backup (00:30 UTC), a copy in the off-site backup,
 and a restore.
+
+## Update 2026-12-28: Pod Security `restricted` on the public app's namespace
+
+From a security review of the public app, requested by Lasse. The app's artifact
+is applied with `admin` in its namespace, so a bad artifact could create a
+privileged pod and reach the node. The `stegtavling` namespace now has
+`pod-security.kubernetes.io/enforce: restricted`. The `flux` service account
+can't change namespace labels, so the app repo can't lift it. The next public
+app should have the same label.
+
+- The app, `cloudflared` and backup pods pass the `restricted` checks (evaluated
+  with the Kubernetes policy library, not yet on the cluster). Running pods
+  aren't affected by the label; it applies when a pod is created.
+- The restore pod in the app's `deploy/README.md` failed them and is updated in
+  a separate PR there. Merge that one first.
+- Check after merge: start a backup job by hand and see that it completes.
