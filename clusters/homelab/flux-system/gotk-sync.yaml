@@ -1,6 +1,9 @@
 # Root sync (ADR-0018 §2): this directory tree, pushed by
 # .github/workflows/flux-artifact.yml as a signed OCI artifact. Applied once by
 # hand at install; after that Flux manages it from the artifact.
+# The Kustomizations here name kustomize-controller's own (cluster-admin)
+# account: without a name they'd stop working once the controller defaults to
+# an unprivileged one (ADR-0018 Update 2026-12-28, controller lockdown).
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository
 metadata:
@@ -30,6 +33,7 @@ spec:
   interval: 10m
   path: ./flux-system
   prune: true
+  serviceAccountName: kustomize-controller
   sourceRef:
     kind: OCIRepository
     name: homelab-flux
@@ -45,6 +49,7 @@ spec:
   interval: 10m
   path: ./infra
   prune: true
+  serviceAccountName: kustomize-controller
   wait: true
   timeout: 5m
   sourceRef:
@@ -69,6 +74,7 @@ spec:
   interval: 10m
   path: ./tenants
   prune: true
+  serviceAccountName: kustomize-controller
   sourceRef:
     kind: OCIRepository
     name: homelab-flux
