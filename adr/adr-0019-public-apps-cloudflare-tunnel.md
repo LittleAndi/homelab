@@ -1,6 +1,6 @@
 # ADR-0019: Public Apps through Cloudflare Tunnel, One Tunnel per App
 
-**Status:** Accepted 2026-12-27 — tenant `stegtavling` added, not yet verified
+**Status:** Accepted 2026-12-27 — **`stegtavling` deployed 2026-12-27** (first public app)
 **Date:** 2026-12-27
 
 ## Context
@@ -69,3 +69,23 @@ artifact `stegtavling-deploy` (`sha-5ff8f48`). This change adds
 stegtavling's `images.yml` on `refs/heads/main`. Merge it only when
 `ghcr-pull` and `cloudflare-tunnel` exist in the namespace; until then the
 source or `cloudflared` fails and alerts. Then run the verification above.
+
+## Update 2026-12-27: stegtavling deployed and verified
+
+PR #30 merged 22:33 UTC. Checked by Lasse on the cluster and from outside:
+
+- `OCIRepository` and `Kustomization` Ready; `stegtavling` 2/2 and `cloudflared`
+  1/1. Later merges to the app's `main` deployed on their own.
+- The app loads on its public hostname over HTTPS.
+- NetworkPolicies work on this cluster: a pod labelled `app=cloudflared` reached
+  the app but not the Proxmox host (192.168.1.10:8006).
+- A backup job started by hand wrote a copy.
+
+**Cloudflare cached the app.** The zone's settings replaced the app's
+`Cache-Control: no-cache` with `max-age=432000` and cached the HTML too, so new
+versions didn't show. Fixed with a Cache Rule (Bypass cache) for the hostname.
+It must be last in the list, or another rule overrides it. The next public app in
+the zone needs the same: check for `cf-cache-status: DYNAMIC` on the page.
+
+Not yet seen: the scheduled backup (00:30 UTC), a copy in the off-site backup,
+and a restore.
