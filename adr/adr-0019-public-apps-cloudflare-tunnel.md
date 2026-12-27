@@ -1,0 +1,62 @@
+# ADR-0019: Public Apps through Cloudflare Tunnel, One Tunnel per App
+
+**Status:** Accepted 2026-12-27 — namespace for `stegtavling` added; tunnel and app not deployed yet
+**Date:** 2026-12-27
+
+## Context
+
+`stegtavling` (private repo) is a step competition app for family and
+friends. They must reach it over public HTTPS without joining the tailnet.
+Until now everything in the cluster has been tailnet-only (ADR-0010,
+ADR-0013) and nothing is open inbound (ADR-0018).
+
+## Decision
+
+- **Cloudflare Tunnel with an own domain** (decided by Lasse 2026-12-27).
+  `cloudflared` connects outbound, so no port is opened in the router and the
+  home IP isn't published. Cloudflare terminates TLS and can see the traffic.
+- **One tunnel per app, in the app's namespace.** `cloudflared` is part of the
+  app's own `deploy/k8s/`, like an Ingress would be (ADR-0018 §3). A leaked
+  token or a mistake affects one app, and removing the app removes its way in.
+- **The route is configured in Cloudflare**, not in git. The public hostname
+  is a site value (ADR-0014) and stays out of this repo.
+- **The tunnel token is a Secret** created by hand (`cloudflare-tunnel`, key
+  `token`), as in ADR-0018 §4.
+- **NetworkPolicies limit the tunnel.** With routes managed in Cloudflare,
+  whoever controls that account could otherwise point a hostname at anything
+  on the LAN. `cloudflared` may only reach the app's pod, cluster DNS and
+  public addresses on ports 7844 and 443. The app only accepts traffic from
+  `cloudflared` and has no egress.
+- **Everything else stays tailnet-only.** A new public app needs an Update here.
+
+`stegtavling` is the third Flux tenant and follows ADR-0018: SQLite on
+`local-path-retain`, one instance, and a nightly copy at 00:30 UTC to an
+`nfs-client` PVC, before the 01:30 UTC snapshot (ADR-0011). It requests
+about 110 MiB in total, with limits of 64 (nginx), 192 (API) and 128 MiB
+(`cloudflared`).
+
+## Alternatives considered
+
+- **Tailscale Funnel:** already have the operator, but it only serves
+  `*.ts.net` names, which would publish the tailnet name.
+- **Port forward + ingress controller + Let's Encrypt:** opens the home
+  network inbound and publishes the home IP.
+- **One shared `cloudflared` for all apps:** saves some memory per app, but
+  needs network access to every public app's namespace.
+
+## Rollout
+
+1. This change: Namespace (labelled `homelab/ghcr-pull=true`), `flux` service
+   account and RoleBinding, `flux-errors` Alert.
+2. By hand: `scripts/ghcr-pull.sh`, then the tunnel and its Secret
+   (`deploy/README.md` in the stegtavling repo).
+3. A second PR: `tenants/stegtavling.yaml`, once the app's `main` has published
+   its artifact.
+
+## Verification (after rollout)
+
+- `OCIRepository` `SourceVerified=True`; `Kustomization` Ready.
+- The app loads on the public hostname from outside the home network.
+- From a pod labelled `app=cloudflared` in the namespace, a LAN address is not
+  reachable (the policies have not been tested on this cluster).
+- One backup job started by hand writes a copy.
