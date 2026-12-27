@@ -3,3 +3,4 @@ kind: Kustomization
 resources:
   - stockstalker.yaml
   - pricewatch.yaml
+  - stegtavling.yaml
