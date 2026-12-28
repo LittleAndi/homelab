@@ -34,16 +34,15 @@ When a decision changes, update its **Status** and add a dated
   reaches the off-site backup; test a restore.
 - **ADR-0018**: Flux v2.10.1 installed 2026-11-21 (`homelab-flux` synced,
   signature verified, Discord alerts); **stockstalker deployed by Flux**
-  since 2026-11-21 (a merge to its `main` deploys); pull secrets via
+  since 2026-11-21 (a merge to its `main` deploys); tenants
+  locked down from `cluster-admin` 2026-12-28 (tested); pull secrets via
   `scripts/ghcr-pull.sh`. Left: make public app repos' GHCR images public
   as they're added; renew the GHCR PAT before its expiry (date in
   the password manager; a new PAT per new private app); **pricewatch** (second tenant, 2026-11-29): deployed
   by Flux, a manual collection and backup verified, scheduled runs checked
   2026-12-26 (last three days complete); left: check that a dump reaches the
   off-site copy, test a restore on
-  the cluster, alert on failed or missed Jobs; **kustomize-controller
-  lockdown** (2026-12-28, tenants can reach `cluster-admin` until both steps
-  are live and checked); later decide on `HelmRelease`s
+  the cluster, alert on failed or missed Jobs; later decide on `HelmRelease`s
   for the Helm-installed apps.
 - **ADR-0017**: ZFS mirror `tank` (`media` no off-site, `archive` off-site,
   `backup`) decided 2026-10-28; created 2026-10-29 (datasets, Sanoid). `tank/nosnap` + `[nosnap]` share added;
