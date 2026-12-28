@@ -457,3 +457,19 @@ merges so that Flux can't lock itself out:
 
 **Not on notification-controller:** `--no-cross-namespace-refs` there would
 break the `flux-errors` Alert (§5), which lists the tenant namespaces.
+
+## Update 2026-12-28: kustomize-controller lockdown, step 2 of 2
+
+The two flags, as a patch in `flux-system/kustomization.yaml` so that
+regenerating `gotk-components.yaml` keeps them. Merge only when step 1 is live:
+`flux-system`, `infra` and `tenants` Ready with `serviceAccountName` set.
+
+Check after the merge:
+
+- kustomize-controller has restarted with both flags; all Kustomizations Ready.
+- A test `Kustomization` without `serviceAccountName` in a tenant namespace
+  fails with a permission error for that namespace's `default` account; delete
+  it afterwards.
+
+If the root Kustomizations fail on permissions instead: remove the flags from
+the live Deployment with `kubectl edit`, then revert in git.

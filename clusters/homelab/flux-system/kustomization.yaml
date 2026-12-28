@@ -7,3 +7,18 @@ kind: Kustomization
 resources:
   - gotk-components.yaml
   - gotk-sync.yaml
+patches:
+  # Tenant isolation (ADR-0018 Update 2026-12-28): a Kustomization without
+  # serviceAccountName runs as its namespace's unprivileged `default`, not as
+  # cluster-admin, and can't use sources from other namespaces. Not on
+  # notification-controller: the flux-errors Alert covers tenant namespaces.
+  - target:
+      kind: Deployment
+      name: kustomize-controller
+    patch: |
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: --default-service-account=default
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: --no-cross-namespace-refs=true
