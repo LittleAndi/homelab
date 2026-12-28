@@ -30,9 +30,9 @@ When a decision changes, update its **Status** and add a dated
 ## Open items
 
 - **ADR-0019**: `stegtavling` (third Flux tenant, first public app) deployed
-  and verified 2026-12-27. Left: check the scheduled backup and that a copy
-  reaches the off-site backup; test a restore; check that a backup job still
-  runs with Pod Security `restricted` on the namespace (2026-12-28).
+  and verified 2026-12-27. Pod Security `restricted` live and backups checked
+  2026-12-28. Left: check that a copy reaches the off-site backup; test a
+  restore.
 - **ADR-0018**: Flux v2.10.1 installed 2026-11-21 (`homelab-flux` synced,
   signature verified, Discord alerts); **stockstalker deployed by Flux**
   since 2026-11-21 (a merge to its `main` deploys); tenants

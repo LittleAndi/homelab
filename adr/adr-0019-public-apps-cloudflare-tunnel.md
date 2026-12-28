@@ -114,3 +114,12 @@ remove those controller flags.
 - The restore pod in the app's `deploy/README.md` failed them and is updated in
   a separate PR there. Merge that one first.
 - Check after merge: start a backup job by hand and see that it completes.
+
+## Update 2026-12-28: `restricted` live, backup verified
+
+The label is live on `stegtavling`. A privileged test pod (server-side dry run)
+was refused by `restricted:latest`. A backup job started by hand completed in
+5 s and wrote its file. The first scheduled backup (00:30 UTC, before the label)
+also completed.
+
+Left: a copy in the off-site backup, and a restore.
