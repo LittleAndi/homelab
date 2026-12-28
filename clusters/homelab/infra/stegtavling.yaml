@@ -7,6 +7,9 @@ metadata:
   name: stegtavling
   labels:
     homelab/ghcr-pull: "true"   # private images: scripts/ghcr-pull.sh
+    # Public app: refuse privileged, root or host-access pods (ADR-0019).
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
   annotations:
     # Never delete a namespace holding data because a file went missing.
     kustomize.toolkit.fluxcd.io/prune: disabled

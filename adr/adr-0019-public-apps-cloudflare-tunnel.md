@@ -12,7 +12,7 @@ ADR-0013) and nothing is open inbound (ADR-0018).
 
 ## Decision
 
-- **Cloudflare Tunnel with an own domain** (decided by Lasse 2026-12-27).
+- **Cloudflare Tunnel with an own domain** (decided 2026-12-27).
   `cloudflared` connects outbound, so no port is opened in the router and the
   home IP isn't published. Cloudflare terminates TLS and can see the traffic.
 - **One tunnel per app, in the app's namespace.** `cloudflared` is part of the
@@ -72,7 +72,7 @@ source or `cloudflared` fails and alerts. Then run the verification above.
 
 ## Update 2026-12-27: stegtavling deployed and verified
 
-PR #30 merged 22:33 UTC. Checked by Lasse on the cluster and from outside:
+PR #30 merged 22:33 UTC. Checked on the cluster and from outside:
 
 - `OCIRepository` and `Kustomization` Ready; `stegtavling` 2/2 and `cloudflared`
   1/1. Later merges to the app's `main` deployed on their own.
@@ -89,3 +89,28 @@ the zone needs the same: check for `cf-cache-status: DYNAMIC` on the page.
 
 Not yet seen: the scheduled backup (00:30 UTC), a copy in the off-site backup,
 and a restore.
+
+## Update 2026-12-28: Pod Security `restricted` on the public app's namespace
+
+From a security review of the public app. The app's artifact
+is applied with `admin` in its namespace, so a bad artifact could create a
+privileged pod and reach the node. The `stegtavling` namespace now has
+`pod-security.kubernetes.io/enforce: restricted`. The next public app should
+have the same label.
+
+**The label depends on the kustomize-controller lockdown** (ADR-0018 Update
+2026-12-28). The `flux` service account can't change namespace labels itself,
+but its `admin` role lets it create a Flux `Kustomization` in the namespace.
+Before the lockdown, one without `serviceAccountName` was applied as
+`cluster-admin`, which could lift the label or create a privileged pod in
+another namespace. Since the lockdown went live the same day it runs as the
+namespace's `default` account; a test one in `stegtavling` was refused. Don't
+remove those controller flags.
+
+- The app, `cloudflared` and backup pods pass the `restricted` checks (evaluated
+  with the Kubernetes policy library; a server-side dry run of the label on the
+  cluster gave no warnings for the existing pods). Running pods aren't affected
+  by the label; it applies when a pod is created.
+- The restore pod in the app's `deploy/README.md` failed them and is updated in
+  a separate PR there. Merge that one first.
+- Check after merge: start a backup job by hand and see that it completes.
