@@ -473,3 +473,18 @@ Check after the merge:
 
 If the root Kustomizations fail on permissions instead: remove the flags from
 the live Deployment with `kubectl edit`, then revert in git.
+
+## Update 2026-12-28: kustomize-controller lockdown live and tested
+
+Step 1 (PR #34) and step 2 (PR #35) merged. The new controller runs with both
+flags and reconciled all six Kustomizations without errors. Two temporary
+`Kustomization`s in `stegtavling` (`prune: false`, deleted afterwards):
+
+- **No `serviceAccountName`,** the app's own artifact: refused, `User
+  "system:serviceaccount:stegtavling:default" cannot patch resource "cronjobs"`.
+- **Source in `flux-system`,** with the `flux` account: refused, `cross-namespace
+  references have been blocked`.
+
+Neither applied anything, and the app's objects were unchanged. §3's isolation
+relies on these flags: keep the patch in `flux-system/kustomization.yaml` when
+upgrading Flux, and give every new root Kustomization a `serviceAccountName`.
