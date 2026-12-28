@@ -98,17 +98,19 @@ privileged pod and reach the node. The `stegtavling` namespace now has
 `pod-security.kubernetes.io/enforce: restricted`. The next public app should
 have the same label.
 
-**The label alone doesn't stop a bad artifact.** The `flux` service account
-can't change namespace labels itself, but its `admin` role lets it create a Flux
-`Kustomization` in the namespace. One without `serviceAccountName` is applied by
-kustomize-controller as `cluster-admin`, which could lift the label or create a
-privileged pod in another namespace. Closing this needs the kustomize-controller
-lockdown (`--default-service-account`), an ADR-0018 change in its own PRs. Until
-that is live, the label only stops pods created directly by the artifact.
+**The label depends on the kustomize-controller lockdown** (ADR-0018 Update
+2026-12-28). The `flux` service account can't change namespace labels itself,
+but its `admin` role lets it create a Flux `Kustomization` in the namespace.
+Before the lockdown, one without `serviceAccountName` was applied as
+`cluster-admin`, which could lift the label or create a privileged pod in
+another namespace. Since the lockdown went live the same day it runs as the
+namespace's `default` account; a test one in `stegtavling` was refused. Don't
+remove those controller flags.
 
 - The app, `cloudflared` and backup pods pass the `restricted` checks (evaluated
-  with the Kubernetes policy library, not yet on the cluster). Running pods
-  aren't affected by the label; it applies when a pod is created.
+  with the Kubernetes policy library; a server-side dry run of the label on the
+  cluster gave no warnings for the existing pods). Running pods aren't affected
+  by the label; it applies when a pod is created.
 - The restore pod in the app's `deploy/README.md` failed them and is updated in
   a separate PR there. Merge that one first.
 - Check after merge: start a backup job by hand and see that it completes.
