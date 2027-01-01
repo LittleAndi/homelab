@@ -551,3 +551,16 @@ offline (wake-well PR #39).
 Not verified on the cluster yet: that the volume is writable for the API (user
 1000), that the header arrives through the operator's proxy, that a file reaches
 the off-site copy, and a restore.
+
+## Update 2027-01-01: wake-well's first deploy with data refused, strategy changed
+
+The change above failed in Flux from 21:04 Swedish time, and Discord alerted:
+`spec.strategy.rollingUpdate: Forbidden: may not be specified when strategy type
+is 'Recreate'`. Nothing was applied, and the version before kept running.
+
+A Deployment created without a strategy gets `rollingUpdate` defaults from the
+API server. Server-side apply, which Flux uses, doesn't remove them when `type`
+becomes `Recreate`, not even with `rollingUpdate: null`. So **`Recreate` must be
+set from the first deploy.** For an existing Deployment, `maxSurge: 0` and
+`maxUnavailable: 1` also stop the old pod first. wake-well now uses that, and its
+CI upgrades a test cluster from the commit before.
