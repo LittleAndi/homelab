@@ -25,7 +25,7 @@ When a decision changes, update its **Status** and add a dated
 | [0016](adr/adr-0016-docker-sandbox-vm.md) | Sandbox VM (111) for Docker Sandboxes (`sbx`, microVMs): 2 GB, on demand, firewalled off the LAN and tailnet | Accepted — deployed 2026-10-27 |
 | [0017](adr/adr-0017-ironwolf-mirror-bulk-backup.md) | IronWolf 8 TB ZFS mirror `tank` for bulk media and backups; off-site per dataset (only `tank/archive`) | Accepted — **`tank` created 2026-10-29**; `[media]` share 2026-12-09 |
 | [0018](adr/adr-0018-flux-gitops-oci.md) | GitOps with Flux from signed OCI artifacts in GHCR: infra in this repo, app manifests in app repos, `main` deploys automatically | Accepted — **Flux installed 2026-11-21**; stockstalker deployed by Flux since 2026-11-21; pricewatch deployed by Flux since 2026-11-29 |
-| [0019](adr/adr-0019-public-apps-cloudflare-tunnel.md) | Public apps through Cloudflare Tunnel, one tunnel per app in its own namespace; all else stays tailnet-only | Accepted — **stegtavling deployed 2026-12-27** (first public app) |
+| [0019](adr/adr-0019-public-apps-cloudflare-tunnel.md) | Public apps through Cloudflare Tunnel, one tunnel per app in its own namespace; all else stays tailnet-only | Accepted — **stegtavling deployed 2026-12-27** (first public app); **storage-manager** next, namespace added |
 
 ## Open items
 

@@ -123,3 +123,19 @@ was refused by `restricted:latest`. A backup job started by hand completed in
 also completed.
 
 Left: a copy in the off-site backup, and a restore.
+
+## Update 2027-01-01: storage-manager as the next public app, namespace first
+
+Storage Manager moves here from Supabase and Azure. It follows the same pattern
+as stegtavling: its own tunnel, `restricted` namespace, default-deny network, and
+a tenant that follows the signed `storage-manager-deploy`. Differences:
+
+- The app repo is public, so its images and artifact are too. No `ghcr-pull`.
+- PostgreSQL 17 on `local-path-retain`, with a dump at 00:15 UTC to `nfs-client`
+  (14 days kept). Images are on `nfs-client` only.
+- The app may reach the internet on port 443, for sign-in with Google and
+  Facebook, but not the home network.
+
+This change adds the namespace, the `flux` account and the alerts. Then, in order:
+secrets by hand (`deploy/create-secrets.sh` in the app repo), a Cache Rule
+(Bypass) for the hostname, and a second PR with `tenants/storage-manager.yaml`.

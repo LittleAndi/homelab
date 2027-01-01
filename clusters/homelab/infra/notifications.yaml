@@ -46,3 +46,9 @@ spec:
     - kind: Kustomization
       name: "*"
       namespace: stegtavling
+    - kind: OCIRepository
+      name: "*"
+      namespace: storage-manager
+    - kind: Kustomization
+      name: "*"
+      namespace: storage-manager
