@@ -139,3 +139,23 @@ a tenant that follows the signed `storage-manager-deploy`. Differences:
 This change adds the namespace, the `flux` account and the alerts. Then, in order:
 secrets by hand (`deploy/create-secrets.sh` in the app repo), a Cache Rule
 (Bypass) for the hostname, and a second PR with `tenants/storage-manager.yaml`.
+
+## Update 2027-01-01: storage-manager runs, and gets a test environment
+
+`storage-manager` was deployed by Flux on 2027-01-01 and is public on a test
+hostname. Real sign-in, a copy of the data, a backup and a restore were tried there.
+
+It will become the live app, so the test hostname moves to a second namespace,
+`storage-manager-test`, which stays after the switch:
+
+- **Separate:** its own database, images, secrets and tunnel. The network rules
+  of each namespace only allow its own pods, so neither reaches the other.
+- **Same artifact, different tag:** the test environment follows `main`. The live
+  one follows `live`, which the app repo's `release.yml` moves to a version that
+  is already signed. The signature is on the digest, so the same check applies.
+- **No nightly backup** in the test environment.
+- **Memory:** at most about 1.3 GiB more if everything reaches its limit, and about
+  300 MiB in requests. Check `kubectl top nodes` before adding it.
+
+This change adds the namespace, the `flux` account and the alerts. The tenants come
+in a second PR, once the secrets exist and a first version is released.

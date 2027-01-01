@@ -7,3 +7,4 @@ resources:
   - pricewatch.yaml
   - stegtavling.yaml
   - storage-manager.yaml
+  - storage-manager-test.yaml
