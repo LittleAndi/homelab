@@ -11,7 +11,8 @@ spec:
   interval: 2m
   url: oci://ghcr.io/littleandi/storage-manager-deploy
   ref:
-    tag: main
+    # Moved by release.yml in the app repo. storage-manager-test gets every merge first.
+    tag: live
   verify:
     provider: cosign
     matchOIDCIdentity:
