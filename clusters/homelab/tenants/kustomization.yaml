@@ -4,3 +4,4 @@ resources:
   - stockstalker.yaml
   - pricewatch.yaml
   - stegtavling.yaml
+  - storage-manager.yaml
