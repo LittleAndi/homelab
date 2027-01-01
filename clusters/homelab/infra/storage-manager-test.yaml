@@ -1,0 +1,36 @@
+# Tenant storage-manager-test (ADR-0019): the test environment of storage-manager, with
+# its own database, images, secrets and tunnel. It can't reach the live one. Same app
+# artifact, see tenants/storage-manager-test.yaml.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: storage-manager-test
+  labels:
+    # Public app: refuse privileged, root or host-access pods (ADR-0019).
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+  annotations:
+    # Never delete a namespace holding data because a file went missing.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: flux
+  namespace: storage-manager-test
+---
+# Built-in `admin`: everything inside the namespace, nothing cluster-scoped,
+# no RBAC beyond its own namespace.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: flux-admin
+  namespace: storage-manager-test
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: admin
+subjects:
+  - kind: ServiceAccount
+    name: flux
+    namespace: storage-manager-test
