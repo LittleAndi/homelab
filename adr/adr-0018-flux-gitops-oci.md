@@ -1,6 +1,6 @@
 # ADR-0018: GitOps Deploys with Flux from OCI Artifacts
 
-**Status:** Accepted 2026-11-21 — **Flux installed 2026-11-21**; **stockstalker deployed by Flux since 2026-11-21** (first tenant); **pricewatch deployed by Flux since 2026-11-29** (second tenant)
+**Status:** Accepted 2026-11-21 — **Flux installed 2026-11-21**; **stockstalker deployed by Flux since 2026-11-21** (first tenant); **pricewatch deployed by Flux since 2026-11-29** (second tenant); **wake-well deployed by Flux since 2027-01-01**
 **Date:** 2026-11-21
 
 ## Context
@@ -519,3 +519,14 @@ To verify after the merge:
 - A merge to the app's `main` deploys on its own.
 
 Azure keeps running until the log has been moved.
+
+## Update 2027-01-01: wake-well deployed by Flux
+
+PR #42 merged 05:30 UTC. The app opens on a phone over Tailscale, at
+`wake-well.{tailnet}.ts.net` without a number at the end. So Flux accepted the
+signature, and the closed network rules let the operator's proxy through.
+
+Not checked: the Flux objects themselves (no cluster access in that session),
+that the address stays closed with Tailscale off, and a later merge deploying on
+its own. Moving the log and closing the Azure site are separate steps in the
+wake-well repo.
