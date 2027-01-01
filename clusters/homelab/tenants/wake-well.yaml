@@ -1,0 +1,41 @@
+# Tenant wake-well (ADR-0018 §3): follow the app repo's signed artifact and
+# apply it as wake-well:flux (namespace `admin` only, infra/wake-well.yaml).
+# Both objects live in the app namespace: a Kustomization can only use a
+# service account from its own namespace. The package is public, so no pull secret.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: wake-well
+  namespace: wake-well
+spec:
+  interval: 2m
+  url: oci://ghcr.io/littleandi/wake-well-deploy
+  ref:
+    tag: main
+  verify:
+    provider: cosign
+    matchOIDCIdentity:
+      - issuer: ^https://token\.actions\.githubusercontent\.com$
+        subject: ^https://github\.com/LittleAndi/wake-well/\.github/workflows/images\.yml@refs/heads/main$
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: wake-well
+  namespace: wake-well
+  annotations:
+    # Removing this file must not garbage-collect the app (Flux deletes a
+    # deleted Kustomization's objects). Retire a tenant deliberately.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  interval: 10m
+  path: ./
+  prune: true
+  wait: true
+  timeout: 5m
+  targetNamespace: wake-well
+  serviceAccountName: flux
+  sourceRef:
+    kind: OCIRepository
+    name: wake-well
+  # No postBuild: app manifests contain shell ${vars} (ADR-0018 §4).

@@ -36,6 +36,12 @@ spec:
       namespace: stockstalker
     - kind: OCIRepository
       name: "*"
+      namespace: wake-well
+    - kind: Kustomization
+      name: "*"
+      namespace: wake-well
+    - kind: OCIRepository
+      name: "*"
       namespace: pricewatch
     - kind: Kustomization
       name: "*"

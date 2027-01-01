@@ -1,0 +1,37 @@
+# Tenant wake-well (ADR-0018 §3): the namespace and the service account its app
+# artifact is applied with. Workloads come from the wake-well repo
+# (tenants/wake-well.yaml). Reached only over the tailnet. The images are public,
+# so no `ghcr-pull` here.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: wake-well
+  labels:
+    # Refuse privileged, root or host-access pods.
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+  annotations:
+    # Never delete a namespace holding data because a file went missing.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: flux
+  namespace: wake-well
+---
+# Built-in `admin`: everything inside the namespace, nothing cluster-scoped,
+# no RBAC beyond its own namespace.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: flux-admin
+  namespace: wake-well
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: admin
+subjects:
+  - kind: ServiceAccount
+    name: flux
+    namespace: wake-well
