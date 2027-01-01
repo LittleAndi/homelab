@@ -1,0 +1,45 @@
+# Tenant storage-manager-test (ADR-0018 §3, ADR-0019): the test environment. It follows
+# `main`, so every merge in the app repo is deployed here first. The live one is in
+# storage-manager.yaml. Applied as storage-manager-test:flux (infra/storage-manager-test.yaml).
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: storage-manager-test
+  namespace: storage-manager-test
+spec:
+  interval: 2m
+  url: oci://ghcr.io/littleandi/storage-manager-deploy
+  ref:
+    tag: main
+  verify:
+    provider: cosign
+    matchOIDCIdentity:
+      - issuer: ^https://token\.actions\.githubusercontent\.com$
+        subject: ^https://github\.com/LittleAndi/storage-manager/\.github/workflows/images\.yml@refs/heads/main$
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: storage-manager-test
+  namespace: storage-manager-test
+  annotations:
+    # Removing this file must not garbage-collect the app (Flux deletes a
+    # deleted Kustomization's objects). Retire a tenant deliberately.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  interval: 10m
+  path: ./
+  prune: true
+  wait: true
+  timeout: 5m
+  targetNamespace: storage-manager-test
+  serviceAccountName: flux
+  sourceRef:
+    kind: OCIRepository
+    name: storage-manager-test
+  # No postBuild: app manifests contain shell ${vars} (ADR-0018 §4).
+  patches:
+    # Test data needs no nightly copy. The restore script still uses the job as a template.
+    - target: { kind: CronJob, name: backup }
+      patch: |
+        - { op: add, path: /spec/suspend, value: true }
