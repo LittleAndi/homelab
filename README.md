@@ -47,8 +47,7 @@ When a decision changes, update its **Status** and add a dated
   for the Helm-installed apps. **wake-well** (tailnet only; sleep logs
   on `nfs-client`, one file per person, since 2027-01-01) deployed by Flux
   2027-01-01, opens over Tailscale; left: check that it doesn't open with Tailscale
-  off, that logs are saved on the cluster, that a file reaches the off-site copy,
-  and test a restore.
+  off, that a log file reaches the off-site copy, and test a restore.
 - **ADR-0017**: ZFS mirror `tank` (`media` no off-site, `archive` off-site,
   `backup`) decided 2026-10-28; created 2026-10-29 (datasets, Sanoid). `tank/nosnap` + `[nosnap]` share added;
   `[media]` share for `tank/media` added 2026-12-09;

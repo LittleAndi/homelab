@@ -564,3 +564,11 @@ becomes `Recreate`, not even with `rollingUpdate: null`. So **`Recreate` must be
 set from the first deploy.** For an existing Deployment, `maxSurge: 0` and
 `maxUnavailable: 1` also stop the old pod first. wake-well now uses that, and its
 CI upgrades a test cluster from the commit before.
+
+## Update 2027-01-01: wake-well saves its logs on the cluster
+
+The fixed version was published 21:38 Swedish time, and at 21:48 the app on a
+phone said that the log was saved on the server under the right Tailscale login.
+So the volume is writable for the API, and the header arrives through the
+operator's proxy. Left: check that a file reaches the off-site copy, and test a
+restore.
