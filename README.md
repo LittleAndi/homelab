@@ -44,7 +44,8 @@ When a decision changes, update its **Status** and add a dated
   2026-12-26 (last three days complete); left: check that a dump reaches the
   off-site copy, test a restore on
   the cluster, alert on failed or missed Jobs; later decide on `HelmRelease`s
-  for the Helm-installed apps.
+  for the Helm-installed apps. **wake-well** (tailnet only, no data in the
+  cluster) added 2027-01-01; left: verify it on the cluster (ADR-0018 Update).
 - **ADR-0017**: ZFS mirror `tank` (`media` no off-site, `archive` off-site,
   `backup`) decided 2026-10-28; created 2026-10-29 (datasets, Sanoid). `tank/nosnap` + `[nosnap]` share added;
   `[media]` share for `tank/media` added 2026-12-09;

@@ -488,3 +488,34 @@ flags and reconciled all six Kustomizations without errors. Two temporary
 Neither applied anything, and the app's objects were unchanged. §3's isolation
 relies on these flags: keep the patch in `flux-system/kustomization.yaml` when
 upgrading Flux, and give every new root Kustomization a `serviceAccountName`.
+
+## Update 2027-01-01: wake-well tenant added (not yet verified)
+
+`wake-well` (public repo) is a sleep and alertness log. It moves here from Azure
+Static Web Apps, and is reached only over the tailnet (the rule in ADR-0019).
+It follows §3, with these differences from the other tenants:
+
+- **No data in the cluster.** It is static files served by nginx. The log stays
+  in each browser, so there is no volume, backup or Secret.
+- **Namespace and tenant in one change.** The others needed two because secrets
+  had to be created in between. The signed `wake-well-deploy` must be published,
+  and both packages public, before this is merged.
+- **The app repo is public**, so its Ingress has only the name `wake-well` in
+  `tls.hosts` and no rule host. The operator uses the first label as the device
+  name and adds the tailnet (`cmd/k8s-operator/ingress.go`).
+- **Pod Security `restricted`** and closed network rules, as for the public apps.
+  Only the `tailscale` namespace, where the operator's proxies run, reaches the
+  app, and the app can't call out. It is the first tailnet app with such rules.
+
+It reserves 16 MiB, with a limit of 64 MiB, plus the operator's proxy pod.
+
+To verify after the merge:
+
+- `OCIRepository` `SourceVerified=True`; `Kustomization` Ready.
+- The Ingress got the name `wake-well` without a number at the end. The log is
+  tied to the address, so settle this before the log is moved.
+- The app opens over HTTPS from a device on the tailnet, and not with Tailscale
+  turned off.
+- A merge to the app's `main` deploys on its own.
+
+Azure keeps running until the log has been moved.
