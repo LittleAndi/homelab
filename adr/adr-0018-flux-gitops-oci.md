@@ -530,3 +530,24 @@ Not checked: the Flux objects themselves (no cluster access in that session),
 that the address stays closed with Tailscale off, and a later merge deploying on
 its own. Moving the log and closing the Azure site are separate steps in the
 wake-well repo.
+
+## Update 2027-01-01: wake-well keeps its data in the cluster
+
+Replaces "No data in the cluster" above. The sleep log is now saved on the
+server, one JSON file per person, and each browser keeps a copy that works
+offline (wake-well PR #39).
+
+- **Storage:** a 1 Gi `nfs-client` PVC `logs` (`prune: disabled`), written by a
+  small API container beside nginx. Whole files are replaced at once, so there is
+  no database and no dump job: the snapshots, the copy on `hgst` and the off-site
+  sync of `hdd-mirror/k8s` (ADR-0011) are the backup.
+- **Who is asking:** the `Tailscale-User-Login` header that the operator's proxy
+  sets, and removes if a client sends it. This relies on the network rule that
+  only the `tailscale` namespace reaches the app. Others get in by an invitation
+  to the tailnet, or by sharing the device `wake-well` with them.
+- **One pod, `Recreate`:** a deploy stops the app for a few seconds.
+- It reserves 48 MiB more, with a limit of 192 MiB. No Secret.
+
+Not verified on the cluster yet: that the volume is writable for the API (user
+1000), that the header arrives through the operator's proxy, that a file reaches
+the off-site copy, and a restore.
