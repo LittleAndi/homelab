@@ -3,9 +3,26 @@ kind: Kustomization
 resources:
   - notifications.yaml
   - flux-monitoring.yaml
+  - storage-manager-alerts.yaml
+  - storage-manager-monitoring.yaml
   - stockstalker.yaml
   - wake-well.yaml
   - pricewatch.yaml
   - stegtavling.yaml
   - storage-manager.yaml
   - storage-manager-test.yaml
+# Grafana's sidecar loads every ConfigMap with this label. postgres-overview.json is unchanged
+# from postgres_exporter v0.21.1 (postgres_mixin/dashboards, Apache-2.0).
+configMapGenerator:
+  - name: dashboard-postgres
+    namespace: monitoring
+    files:
+      - dashboards/postgres-overview.json
+      - dashboards/postgres-queries-and-tables.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        # The dashboards have ${variables} of their own, which Flux must leave alone
+        kustomize.toolkit.fluxcd.io/substitute: disabled

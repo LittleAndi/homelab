@@ -1,0 +1,26 @@
+# Database statistics from postgres-exporter in both environments of storage-manager
+# (ADR-0013 Update 2027-01-02). The app's NetworkPolicy lets only Prometheus in.
+# The dashboards that show them are in dashboards/.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: postgres
+  namespace: monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - storage-manager
+      - storage-manager-test
+  selector:
+    matchLabels:
+      app: postgres-exporter
+  podMetricsEndpoints:
+    - port: metrics
+      interval: 60s
+      relabelings:
+        - sourceLabels: [__meta_kubernetes_pod_phase]
+          action: keep
+          regex: Running
+        # The pod's address changes at every start. One database per namespace.
+        - sourceLabels: [__meta_kubernetes_namespace]
+          targetLabel: instance

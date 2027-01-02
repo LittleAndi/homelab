@@ -1,6 +1,6 @@
 # ADR-0013: Monitoring — kube-prometheus-stack in the Cluster, Exporters on the Host
 
-**Status:** Accepted 2026-10-24 — deployed 2026-10-26 (chart 92.13.1); Entra ID sign-in added 2026-10-31; custom dashboard not built yet
+**Status:** Accepted 2026-10-24 — deployed 2026-10-26 (chart 92.13.1); Entra ID sign-in added 2026-10-31; custom dashboard not built yet; alerts to Discord decided 2027-01-02, not installed yet
 **Date:** 2026-10-24
 
 ## Context
@@ -315,7 +315,58 @@ just after a slow sync with the share of all time those spans cover. Overlap
 well above that share points to a link, though not to which causes which (a
 slow disk could delay both). No more overlap than that points at dqlite.
 
+## Update 2027-01-02: alerts to Discord for storage-manager
+
+`storage-manager` went live in the cluster on 2027-01-02 (ADR-0019), with a
+database whose only protection is a nightly dump. Nothing would say if that dump
+stopped. This replaces "no alerts for now" above.
+
+**Decision:**
+- **Alertmanager from the chart**, posting to the Discord channel that Flux and the
+  host already use (ADR-0015, ADR-0018 §5). The webhook URL is in a Secret,
+  `alertmanager-discord`, created by hand.
+- **Only alerts labelled `notify: discord` are sent.** The chart's own rules stay
+  on, visible in Prometheus, but aren't sent: many don't fit MicroK8s or this size.
+- **Our rules are in git and applied by Flux**
+  (`clusters/homelab/infra/storage-manager-alerts.yaml`), so changing one needs no
+  Helm upgrade.
+
+| Alert | When |
+|---|---|
+| `DatabaseBackupFailed` | the newest backup job failed, until a later one succeeds |
+| `DatabaseBackupTooOld` | no successful backup for 26 hours |
+| `StorageManagerDown` | database, app or tunnel has no ready pod for 5 minutes |
+| `StorageManagerRestarting` | a container restarted about 3 times within an hour |
+| `PostgresMemoryHigh` | over 90 % of the memory limit for 15 minutes |
+| `DatabaseCollationMismatch` | the indexes need rebuilding after a Postgres image update |
+| `NodeDiskFilling` | less than 15 % left on a cluster node's disk |
+| `StorageManagerNotMonitored` | Prometheus has lost the data the others need |
+
+Only the live environment is covered, not `storage-manager-test`.
+
+**Database statistics:** `postgres_exporter` runs in the app's namespace, from the
+storage-manager repo, since the login it uses and the network rule belong there.
+Here are the `PodMonitor` for both environments and two dashboards, as a ConfigMap
+that Grafana's sidecar loads: *Postgres Overview*, the exporter project's own, and
+*Postgres queries and tables*, which adds slow queries, table sizes, the backup's age
+and the collation check. Without the exporter they are empty and nothing alerts.
+
+**Alternative:** Grafana alerting needs no new pod, but its rules and contact
+points are harder to keep in git, and it stops with Grafana.
+
+**Limits:** everything runs in the cluster, so nothing is sent if the cluster, the
+server or the internet connection is down. That needs a check from outside.
+Alertmanager requests 32Mi, with a limit of 128Mi.
+
+Tested with `promtool` (each alert, a healthy system, and a failed backup that is
+later fixed) and a local Alertmanager posting to a stand-in for Discord. The
+dashboards were opened in Grafana 13.2.4 with a local Postgres 16. Not
+tested on the cluster.
+
 ## Open items
+
+- Install the alerts (runbook §5) and send a test message.
+- Decide on a check from outside that notices when the whole server is down.
 
 - ~~Apply the 2026-11-25 telemetry~~ Done; confirmed 2026-11-26.
 - Find the cause of the lock errors:
