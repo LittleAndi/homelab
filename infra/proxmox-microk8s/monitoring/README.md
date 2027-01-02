@@ -2,7 +2,7 @@
 
 kube-prometheus-stack in the cluster (namespace `monitoring`), Grafana at
 `https://grafana.{tailnet}.ts.net`, and three exporters on the Proxmox host.
-30 days of retention, no alerts.
+30 days of retention. Alerts go to Discord (section 5).
 
 | File | What |
 |---|---|
@@ -147,6 +147,44 @@ az ad app credential reset --id "$ENTRA_GRAFANA_CLIENT_ID" --display-name grafan
       --from-file=client-secret=/dev/stdin --dry-run=client -o yaml \
   | kubectl apply -f -
 kubectl -n monitoring rollout restart deploy/kube-prometheus-stack-grafana
+```
+
+## 5. Alerts to Discord
+
+Alertmanager posts to the same channel as Flux. Only alerts with the label
+`notify: discord` are sent; everything else, including the chart's own rules, is
+only visible in Prometheus. Our rules are applied by Flux from
+`clusters/homelab/infra/storage-manager-alerts.yaml`.
+
+Set up once. The Secret comes first, as the Alertmanager pod doesn't start without it.
+It copies the webhook that Flux uses, without showing it:
+
+```bash
+kubectl -n flux-system get secret discord-webhook -o jsonpath='{.data.address}' | base64 -d \
+  | sed 's#/slack$##' | tr -d '\n' \
+  | kubectl -n monitoring create secret generic alertmanager-discord --from-file=url=/dev/stdin
+scripts/render.sh
+helm upgrade kube-prometheus-stack prometheus-community/kube-prometheus-stack \
+  -n monitoring -f .rendered/infra/proxmox-microk8s/monitoring/values.yaml --version 92.13.1
+```
+
+Check, and send a test message (arrives after about 30 seconds, and a "Resolved" some
+minutes later):
+
+```bash
+kubectl -n monitoring get pods -l app.kubernetes.io/name=alertmanager   # 2/2 Running
+kubectl -n monitoring get prometheusrule storage-manager
+kubectl -n monitoring exec alertmanager-kube-prometheus-stack-alertmanager-0 -c alertmanager -- \
+  amtool alert add Test notify=discord --annotation=summary='Test of the alerts' \
+  --alertmanager.url=http://localhost:9093
+```
+
+Silence an alert during planned work:
+
+```bash
+kubectl -n monitoring exec alertmanager-kube-prometheus-stack-alertmanager-0 -c alertmanager -- \
+  amtool silence add alertname=StorageManagerDown --duration=2h --author=me --comment='planned' \
+  --alertmanager.url=http://localhost:9093
 ```
 
 ## Upgrade

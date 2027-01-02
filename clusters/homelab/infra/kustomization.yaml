@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - notifications.yaml
   - flux-monitoring.yaml
+  - storage-manager-alerts.yaml
   - stockstalker.yaml
   - wake-well.yaml
   - pricewatch.yaml
