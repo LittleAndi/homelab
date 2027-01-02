@@ -360,7 +360,8 @@ Alertmanager requests 32Mi, with a limit of 128Mi.
 
 Tested with `promtool` (each alert, a healthy system, and a failed backup that is
 later fixed) and a local Alertmanager posting to a stand-in for Discord. The
-dashboards were opened in Grafana 13.2.4 with a local Postgres 16. 
+dashboards were opened in Grafana 13.2.4 with a local Postgres 16.
+
 **Installed 2027-01-02:** Alertmanager runs, and a test message reached Discord. None
 of the real alerts has fired on the cluster yet.
 
