@@ -365,8 +365,37 @@ dashboards were opened in Grafana 13.2.4 with a local Postgres 16.
 **Installed 2027-01-02:** Alertmanager runs, and a test message reached Discord. None
 of the real alerts has fired on the cluster yet.
 
+## Update 2027-01-02: all Postgres databases
+
+`pricewatch` and `stockstalker` have a Postgres each, with the same single nightly
+dump as protection, and nothing watched them.
+
+**Decision:** the same setup as for `storage-manager`, for the database only:
+- `postgres_exporter` in each app's namespace, from the app's own repo.
+- The `PodMonitor` (now `postgres-monitoring.yaml`) also reads these two, and the
+  dashboards show any of the databases.
+- `clusters/homelab/infra/postgres-alerts.yaml` has one set of rules for both:
+  `DatabaseBackupFailed`, `DatabaseBackupTooOld`, `DatabaseDown`,
+  `DatabaseRestarting`, `PostgresMemoryHigh`, `DatabaseCollationMismatch` and
+  `DatabaseNotMonitored`. The limits are the same as above. `storage-manager` keeps
+  its own file, as its rules also cover the app and the tunnel.
+
+**Differences from storage-manager:**
+- The images are Alpine, whose C library has no versioned sorting rules.
+  `DatabaseCollationMismatch` therefore only fires if an image with another C
+  library, such as the Debian one, opens the same files.
+- The nightly dumps leave out grants (`pg_dump --no-acl`). Otherwise a dump can't be
+  restored into an empty server, which lacks the exporter's login.
+- The namespaces have no network rules. The exporter brings one for its own pod.
+
+Tested with `promtool` (each alert for each database, a healthy system, and a failed
+backup that is later fixed). The login, the exporter and both kinds of restore were
+tested with local Postgres 16 and 17.
+
 ## Open items
 
+- Merge the exporters in the pricewatch and stock-stalker repos (each restarts its
+  Postgres once) and check their dashboards.
 - ~~Install the alerts (runbook §5) and send a test message.~~ Done 2027-01-02.
 - Deploy `postgres-exporter` (storage-manager PR 143) and check the two dashboards.
 - Decide on a check from outside that notices when the whole server is down.

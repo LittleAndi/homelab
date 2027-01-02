@@ -4,7 +4,8 @@ resources:
   - notifications.yaml
   - flux-monitoring.yaml
   - storage-manager-alerts.yaml
-  - storage-manager-monitoring.yaml
+  - postgres-alerts.yaml
+  - postgres-monitoring.yaml
   - stockstalker.yaml
   - wake-well.yaml
   - pricewatch.yaml
