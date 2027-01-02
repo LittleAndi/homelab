@@ -11,7 +11,7 @@ kube-prometheus-stack in the cluster (namespace `monitoring`), Grafana at
 | `host/zfs-metrics.py` | ZFS pool/dataset/snapshot and txg sync-time metrics for the textfile collector |
 | `host/21-setup-slow-txg-log.sh`, `host/slow-txg-log.py` | Temporary: journal line per slow `rpool` txg sync (ADR-0013 Update 2026-11-26) |
 | `nodes/` | `dqlite-metrics.yml` + `dqlite-locks.sh`: dqlite lock-error counter on the control-plane nodes (ADR-0013 Update 2026-11-25) |
-| `dashboards/` | Exported Grafana dashboards as ConfigMaps (empty until the "Server overview" dashboard is built) |
+| `dashboards/` | Exported Grafana dashboards as ConfigMaps (empty until the "Server overview" dashboard is built). The Postgres ones are applied by Flux, in `clusters/homelab/infra/dashboards/` |
 
 **Chart version:** `92.13.1` (app v0.94.1), picked 2026-10-26. Always pass `--version`.
 

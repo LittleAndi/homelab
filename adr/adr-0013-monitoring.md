@@ -338,10 +338,18 @@ stopped. This replaces "no alerts for now" above.
 | `StorageManagerDown` | database, app or tunnel has no ready pod for 5 minutes |
 | `StorageManagerRestarting` | a container restarted about 3 times within an hour |
 | `PostgresMemoryHigh` | over 90 % of the memory limit for 15 minutes |
+| `DatabaseCollationMismatch` | the indexes need rebuilding after a Postgres image update |
 | `NodeDiskFilling` | less than 15 % left on a cluster node's disk |
 | `StorageManagerNotMonitored` | Prometheus has lost the data the others need |
 
 Only the live environment is covered, not `storage-manager-test`.
+
+**Database statistics:** `postgres_exporter` runs in the app's namespace, from the
+storage-manager repo, since the login it uses and the network rule belong there.
+Here are the `PodMonitor` for both environments and two dashboards, as a ConfigMap
+that Grafana's sidecar loads: *Postgres Overview*, the exporter project's own, and
+*Postgres queries and tables*, which adds slow queries, table sizes, the backup's age
+and the collation check. Without the exporter they are empty and nothing alerts.
 
 **Alternative:** Grafana alerting needs no new pod, but its rules and contact
 points are harder to keep in git, and it stops with Grafana.
@@ -351,7 +359,8 @@ server or the internet connection is down. That needs a check from outside.
 Alertmanager requests 32Mi, with a limit of 128Mi.
 
 Tested with `promtool` (each alert, a healthy system, and a failed backup that is
-later fixed) and a local Alertmanager posting to a stand-in for Discord. Not
+later fixed) and a local Alertmanager posting to a stand-in for Discord. The
+dashboards were opened in Grafana 13.2.4 with a local Postgres 16. Not
 tested on the cluster.
 
 ## Open items
