@@ -1,6 +1,6 @@
 # ADR-0013: Monitoring — kube-prometheus-stack in the Cluster, Exporters on the Host
 
-**Status:** Accepted 2026-10-24 — deployed 2026-10-26 (chart 92.13.1); Entra ID sign-in added 2026-10-31; custom dashboard not built yet; alerts to Discord decided 2027-01-02, not installed yet
+**Status:** Accepted 2026-10-24 — deployed 2026-10-26 (chart 92.13.1); Entra ID sign-in added 2026-10-31; custom dashboard not built yet; alerts to Discord since 2027-01-02
 **Date:** 2026-10-24
 
 ## Context
@@ -360,12 +360,14 @@ Alertmanager requests 32Mi, with a limit of 128Mi.
 
 Tested with `promtool` (each alert, a healthy system, and a failed backup that is
 later fixed) and a local Alertmanager posting to a stand-in for Discord. The
-dashboards were opened in Grafana 13.2.4 with a local Postgres 16. Not
-tested on the cluster.
+dashboards were opened in Grafana 13.2.4 with a local Postgres 16. 
+**Installed 2027-01-02:** Alertmanager runs, and a test message reached Discord. None
+of the real alerts has fired on the cluster yet.
 
 ## Open items
 
-- Install the alerts (runbook §5) and send a test message.
+- ~~Install the alerts (runbook §5) and send a test message.~~ Done 2027-01-02.
+- Deploy `postgres-exporter` (storage-manager PR 143) and check the two dashboards.
 - Decide on a check from outside that notices when the whole server is down.
 
 - ~~Apply the 2026-11-25 telemetry~~ Done; confirmed 2026-11-26.

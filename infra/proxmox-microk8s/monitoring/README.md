@@ -175,7 +175,7 @@ minutes later):
 kubectl -n monitoring get pods -l app.kubernetes.io/name=alertmanager   # 2/2 Running
 kubectl -n monitoring get prometheusrule storage-manager
 kubectl -n monitoring exec alertmanager-kube-prometheus-stack-alertmanager-0 -c alertmanager -- \
-  amtool alert add Test notify=discord --annotation=summary='Test of the alerts' \
+  amtool alert add Test notify=discord --annotation='summary="Test of the alerts"' \
   --alertmanager.url=http://localhost:9093
 ```
 
