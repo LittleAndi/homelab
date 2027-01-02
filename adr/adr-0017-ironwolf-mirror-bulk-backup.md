@@ -279,6 +279,7 @@ retry with backoff).
 | 2026-11 | second large file, first piece (`rclone cat --offset 0 --count 85000000000`, 85.0 GB of 214.7 GB; Cool). ~6.2 GB before it (Azure Monitor `Egress`, 1–8 Nov). **November total so far ~91 GB**: nothing billed, est. ~8.5 kr Cool retrieval | ~91 | — | second account: 129.7 GB of the large file + ~107 GB + 170 GB duplicates |
 | 2026-11 | final: nothing more pulled after 8 Nov. **Billed meter (Cost Management, "Standard Data Transfer Out"): 87.2 GB, SEK 0.** Azure Monitor `Egress` said ~105.6 GB, but it also counts the off-site backup's copies inside Azure (see note below) | ~87 | — | unchanged |
 | 2026-12 | first batch from the old Hot container (`rclone copy … --max-transfer 80G --cutoff-mode soft`, 9,052 files, 93.2 GB, 2 h 13 min) into `tank/media`; sizes, names and empty files checked, then **deleted from Azure** (9,052 files, list from the log, no listing). **Billed meter 88.5 GB by 7 Dec** (Monitor: 93.2 GB migration account + 4.0 GB off-site account; reporting lags, unit not confirmed) | ~97 | ~523 GB | 958.8 GB, ~2.32M files; second account unchanged |
+| 2027-01 | files from both accounts, 1–2 January (~622 GB, mostly billed; est. ~465 kr egress + retrieval, to confirm on the billed meter). Checked, then deleted from the Hot container; the second account's copies stay for now. December's final billed meter: 95.4 GB, SEK 0 | ~622 | ~1,013 GB | Hot container: ~397 GB (all that's stored there); second account: ~277 GB stored, ~95 GB of it not home |
 
 **Lessons from the first Hot batch (2026-12-04).** rclone's `G` is GiB:
 `--max-transfer 80G` is 85.9 GB, and a soft cutoff lets files in flight
@@ -379,3 +380,36 @@ later month has allowance left.
 - Later copies into `tank/media` run as `root` (§3 batches) need the same
   `chown`, or the files are read-only over the share.
 - `[bulk]` still points at `/hgst/bulk` (single disk, no redundancy).
+
+## Update 2027-01-02: January batches, split re-estimated
+
+- The user chose to pay for a larger January batch instead of waiting for
+  free months. January's free allowance is used up: further downloads this
+  month are billed.
+- **Re-estimate before the batches** (list prices 2027-01-01, SEK excl. VAT:
+  egress 0.8904/GB above 100 GB, Hot 0.1883, Cool 0.1024, Cold 0.0368 per
+  GB-month; 95 GB free per month; both old accounts):
+
+  | Plan | Paid download | Estimate |
+  |---|---|---|
+  | Everything now | 1,104 GB | ~1,020 kr |
+  | 4 months | 820 GB | ~835 kr |
+  | **6 months** | **~630 GB** | **~800 kr** |
+  | 8 months | 530 GB | ~810 kr |
+  | Free allowance only, 13 months | 0 | ~1,240 kr |
+
+- Files keep their original paths and are sorted later. What's irreplaceable
+  then moves to `tank/archive`.
+- **Off-site:** files deleted from the Hot container don't wait for an
+  off-site copy (decided by the user). Until `tank/archive` has one, they
+  exist only on `tank`, except those also in the second account. The second
+  account's copies stay until then; this replaces "matching blobs are
+  deleted here" in §7.
+- **Finding duplicates:** the Hot container is rclone crypt, so Azure's
+  checksums are of the encrypted data and can't be compared with home
+  copies. Name + size alone isn't enough: some matches differed in content.
+  Compare the first and last 64 KiB through a read-only `rclone mount` with
+  64K read chunks (little egress). In the second account, compare the stored
+  MD5 with the home copy before deleting; the few files without one must be
+  downloaded, from spare free allowance.
+- Delete by exact file list only, after re-checking the home copies.
