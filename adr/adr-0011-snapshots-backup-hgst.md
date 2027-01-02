@@ -395,7 +395,7 @@ in `hgst/bulk` isn't recorded from here on (ADR-0017, "Untracked areas").
 - ~~Bulk: `chown -R {user}:{user} /hgst/bulk` so the Samba user owns the copied
   files (rclone wrote them as root).~~ Done (found owned by `{user}`,
   2026-10-28).
-- ~~Bulk: delete `tmp` from Azure with a short-lived SAS that has Delete
+- ~~Bulk: delete the pulled files from Azure with a short-lived SAS that has Delete
   permission, once satisfied with the local copy.~~ Done: no longer in the
   container (listing 2026-10-28, ADR-0017 §7).
 - Remove `/root/.config/rclone/rclone.conf` from the host, unless it's kept
