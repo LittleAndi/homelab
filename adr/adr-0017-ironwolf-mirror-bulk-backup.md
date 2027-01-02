@@ -9,7 +9,7 @@
   verified empty (ADR-0009, update 2026-10-28). They replace the planned
   6 TB drives that ADR-0011 named as "the long-term answer" for bulk data.
 - The migration upload in the old Azure account was ~1.43 TiB. About
-  400 GiB of it (the `tmp` folder) was pulled to `hgst/bulk` on 2026-09-27
+  400 GiB of it was pulled to `hgst/bulk` on 2026-09-27
   and counted as replaceable (no backup). The other ~1 TiB is still there,
   waiting for room. Its SAS expired 2026-09-28, so the contents can't be
   listed right now.
@@ -43,8 +43,8 @@ must be clear from where a file sits whether it has an off-site copy.
 
 | Dataset | Holds | Snapshots | Off-site |
 |---|---|---|---|
-| `tank/media` | Bulk media that can be re-ripped, re-downloaded or lived without: the migration data by default | Sanoid `media`: daily 7, monthly 3 (covers accidental deletes; cheap, since media rarely changes) | **No** |
-| `tank/archive` | Irreplaceable bulk: own photos/video, documents, anything without another source | Sanoid `data` (24/30/6, as `hdd-mirror/k8s`) | **Yes**, own Azure prefix |
+| `tank/media` | Files that can be replaced or lived without: the migration data by default | Sanoid `media`: daily 7, monthly 3 (covers accidental deletes; cheap, since the files rarely change) | **No** |
+| `tank/archive` | Irreplaceable files: anything without another source | Sanoid `data` (24/30/6, as `hdd-mirror/k8s`) | **Yes**, own Azure prefix |
 | `tank/backup` | Backups of other things (see §4) | Per source | Only if the source has none |
 
 ```bash
@@ -53,7 +53,7 @@ zfs create -o recordsize=1M tank/archive
 zfs create tank/backup
 ```
 
-`recordsize=1M` suits large sequential media files. Quotas aren't needed
+`recordsize=1M` suits large files read sequentially. Quotas aren't needed
 on a 7 TiB pool yet; add them if one dataset starts crowding the others.
 
 **Rule for the migration data:** everything lands in `tank/media`.
@@ -63,7 +63,7 @@ The default is no off-site copy, and `tank/archive` stays small.
 ### 3. Moving the data in
 
 1. `hgst/bulk` → `tank/media`: `zfs send` a snapshot, receive into
-   `tank/media/…` (or `rsync`; it's 400 GiB of large files). Point the Samba
+   `tank/media/…` (or `rsync`; it's 400 GiB). Point the Samba
    `[bulk]` share at `/tank/media`. After checking the copy, destroy
    `hgst/bulk` (ask first, CLAUDE.md rule 5). That frees ~400G on `hgst`.
 2. The remaining ~1 TiB from the old migration container: a new short-lived
@@ -79,7 +79,7 @@ The default is no off-site copy, and `tank/archive` stays small.
 4. Once everything is home and checked, delete the old container or account
    (ask first). The data then exists only at home, plus whatever
    `tank/archive` has off-site. Parts already home and on the mirror (the
-   400 GiB `tmp`, then each batch) can be deleted from Azure as they land,
+   first 400 GiB, then each batch) can be deleted from Azure as they land,
    so the storage bill shrinks along the way.
 
 ### 4. `tank/backup`
@@ -153,8 +153,8 @@ make the slow plan cheapest.
 **Measured 2026-10-28** (Azure Monitor metrics; `az login`, no keys): the
 old migration account is in **Sweden Central, LRS, all blobs Hot**:
 **3,852,795 blobs, 1,139 GB**. That matches the total minus the 400 GiB
-`tmp`, so `tmp` looks already deleted from Azure (to confirm in the rclone
-listing). The data includes code and `node_modules`, so files are small
+those, so they look already deleted from Azure (to confirm in the rclone
+listing). The files are small
 (~300 KB on average). That rules out re-tiering:
 
 | Per-file cost (3.85M files) | Cool | Cold | Archive |
@@ -177,18 +177,16 @@ GB not downloaded saves up to 0.87 kr, plus its storage.
 
 **Listing 2026-10-28** (full, decrypted, on the host): 1,134 GB, no file
 over 15 GB (so no file breaks the 95 GB batch cap); 3.75M files under 1 MB
-hold only 55 GB. Build output and package folders (`node_modules`,
-`bin/obj`, NuGet `packages`, `.git`, `dist`…) are 1.61M files / 43 GB;
-game libraries 42 GB. Both deleted 2026-10-28/29 (filters kept on the host).
+hold only 55 GB. ~82 GB of unwanted files was deleted 2026-10-28/29
+(filters kept on the host).
 Estimate after that: **~675 kr** (Hot storage now ~193 kr/month).
-Folder names stay out of the repo.
+What the files are stays out of the repo.
 
 **Plan (cheapest estimate, stays Hot):**
 
 1. **One rclone listing with real names** (new Read + List + Delete SAS;
    ~3–4 GB of list responses, inside the month's free allowance). Find
-   `node_modules`, build output, code that's already on GitHub, and
-   anything else not wanted.
+   anything not wanted.
 2. **Delete that in Azure** (deletes are free on Hot; millions of small
    files take hours but cost nothing). Ask first.
 3. **Pull the rest in one paid batch** of everything except the last
@@ -220,26 +218,19 @@ Storage for both, today: ~259 kr/month.
 **Listing of the second account (2026-10-29, list only):** 41,690 files,
 706.5 GB.
 
-- **170 GB (36,558 files) are pictures that also exist in the first
-  container** (same name + size). They're never downloaded from here:
-  once the first container's copies are home, their MD5 is compared with
-  the MD5 Azure stores for these blobs (35,437 of 35,442 and 2,115 of 2,138
-  have one; reading it is a listing, not a download), and matching blobs
-  are deleted here. Files without an MD5 or with a mismatch are pulled.
-- **429.5 GB are two large files** (Cool) in the `tmp` container, pulled
-  out of Azure into the untracked areas (see "Untracked areas" below).
-  The second is pulled **only from leftover free allowance**, in pieces:
-  `rclone cat … --offset <current size> --count <free bytes> >> <file>`
-  (resumable; the next offset is the file's size), lowest priority after
-  the planned batches, and deleted from Azure once complete (~21 kr/month
-  on Cool until then).
-- The rest (~107 GB) is mostly video recordings (75 GB, 62 GB of it Cold)
-  plus small folders.
+- **170 GB (36,558 files) also exist in the first container** (same name +
+  size). Once the first container's copies are home, their MD5 is compared
+  with the MD5 Azure stores for these blobs (a listing, not a download), and
+  matching blobs are deleted here. Files without an MD5 or with a mismatch
+  are pulled.
+- **429.5 GB are files** pulled out of Azure into the untracked areas (see
+  "Untracked areas" below), partly from leftover free allowance, and deleted
+  from Azure once complete.
+- The rest is ~107 GB.
 
-Revised joint estimate: **~1,044 kr** pulling the two large files,
-**~740 kr** without them (no tier changes. Moving large files to Archive
-and 1–100 MB files to Cool/Cold was estimated at ~409–688 kr over 11–16
-months, 2026-10-29; not decided yet).
+Revised joint estimate: **~1,044 kr** pulling the 429.5 GB,
+**~740 kr** without them (no tier changes. Moving files to cheaper
+tiers was estimated at ~409–688 kr over 11–16 months, 2026-10-29; not decided yet).
 
 Other rules:
 
@@ -270,13 +261,13 @@ retry with backoff).
 
 | Month | Batch | GB from Azure this month | Migration data home (cumulative) | Not home yet |
 |---|---|---|---|---|
-| 2026-09 | `tmp` (ADR-0011) | ~430 | ~430 GB (400 GiB) | ~1.1 TB |
+| 2026-09 | files (ADR-0011) | ~430 | ~430 GB (400 GiB) | ~1.1 TB |
 | 2026-10 | partial `az storage blob list` (stopped), metrics | <1 (list responses) | ~430 GB | 1,139 GB, 3.85M files |
-| 2026-10 | full decrypted listing (`rclone lsf -R --fast-list`, kept on the host); **deleted** game libraries (7,127 files, 42 GB) | ~4 (list responses) | ~430 GB | 1,092 GB, 3.85M files |
-| 2026-10 | listing of `{docs-azure-account}` (+ MD5 metadata for two folders) | <0.1 | — | — |
-| 2026-10 | dry run + **deleted** build output and package caches (1,517,218 files, 39.3 GB; `packages/` only next to a `.sln`/`.csproj`) | ~8 (two listings) | ~430 GB | 1,052 GB, 2.33M files |
-| 2026-10 | first large file from the second account (Cool, 215 GB; pulled, then deleted from Azure). **October total ~234 GB** (~19 GB before it, Azure Monitor `Egress`): ~134 GB billed, est. ~137 kr incl. Cool retrieval | ~215 | — | second account: 1 large file (215 GB) + ~107 GB + 170 GB duplicates |
-| 2026-11 | second large file, first piece (`rclone cat --offset 0 --count 85000000000`, 85.0 GB of 214.7 GB; Cool). ~6.2 GB before it (Azure Monitor `Egress`, 1–8 Nov). **November total so far ~91 GB**: nothing billed, est. ~8.5 kr Cool retrieval | ~91 | — | second account: 129.7 GB of the large file + ~107 GB + 170 GB duplicates |
+| 2026-10 | full decrypted listing (`rclone lsf -R --fast-list`, kept on the host); **deleted** unwanted files (42 GB) | ~4 (list responses) | ~430 GB | 1,092 GB, 3.85M files |
+| 2026-10 | listing of `{docs-azure-account}` (+ MD5 metadata) | <0.1 | — | — |
+| 2026-10 | dry run + **deleted** unwanted files (1,517,218 files, 39.3 GB) | ~8 (two listings) | ~430 GB | 1,052 GB, 2.33M files |
+| 2026-10 | files from the second account (Cool, 215 GB; pulled, then deleted from Azure). **October total ~234 GB** (~19 GB before it, Azure Monitor `Egress`): ~134 GB billed, est. ~137 kr incl. Cool retrieval | ~215 | — | second account: ~492 GB, 170 GB of it duplicates |
+| 2026-11 | files from the second account (Cool, 85.0 GB). ~6.2 GB before it (Azure Monitor `Egress`, 1–8 Nov). **November total so far ~91 GB**: nothing billed, est. ~8.5 kr Cool retrieval | ~91 | — | second account: ~407 GB, 170 GB of it duplicates |
 | 2026-11 | final: nothing more pulled after 8 Nov. **Billed meter (Cost Management, "Standard Data Transfer Out"): 87.2 GB, SEK 0.** Azure Monitor `Egress` said ~105.6 GB, but it also counts the off-site backup's copies inside Azure (see note below) | ~87 | — | unchanged |
 | 2026-12 | first batch from the old Hot container (`rclone copy … --max-transfer 80G --cutoff-mode soft`, 9,052 files, 93.2 GB, 2 h 13 min) into `tank/media`; sizes, names and empty files checked, then **deleted from Azure** (9,052 files, list from the log, no listing). **Billed meter 88.5 GB by 7 Dec** (Monitor: 93.2 GB migration account + 4.0 GB off-site account; reporting lags, unit not confirmed) | ~97 | ~523 GB | 958.8 GB, ~2.32M files; second account unchanged |
 | 2027-01 | files from both accounts, 1–2 January (~622 GB, mostly billed; est. ~465 kr egress + retrieval, to confirm on the billed meter). Checked, then deleted from the Hot container; the second account's copies stay for now. December's final billed meter: 95.4 GB, SEK 0 | ~622 | ~1,013 GB | Hot container: ~397 GB (all that's stored there); second account: ~277 GB stored, ~95 GB of it not home |
@@ -288,9 +279,7 @@ finish, so it ended at 93.2 GB. Use ~75G to land near 85 GB. Don't run
 a few GB of egress. Verify from the copy log instead (names against disk, no
 partial files, empty files re-checked at the source with `--files-from-raw`)
 and delete the batch with `rclone delete --files-from-raw` built from the
-same log. Priority this month went to the Hot container; the large file in
-the second account stays at 85.0 of 214.7 GB (Cool, ~13 kr/month) until a
-later month has allowance left.
+same log. Priority this month went to the Hot container.
 
 ## Update 2026-10-29: `tank` created
 
@@ -325,7 +314,7 @@ later month has allowance left.
 
 - **mdadm or btrfs mirror.** Rejected: everything else on the host is ZFS
   (sanoid/syncoid, zed, scrub, `zfs send`), and ZFS checksums detect bit
-  rot on media that's read rarely.
+  rot on files that are read rarely.
 - **Off-site for all bulk data.** Rejected on cost: ~1.4 TiB plus growth,
   for data that's mostly replaceable.
 - **Per-folder include/exclude lists for the off-site sync.** Rejected:
@@ -359,7 +348,7 @@ later month has allowance left.
 - ~~Confirm the old migration account's region and tier.~~ Done
   2026-10-28: Sweden Central, LRS, Hot, 3.85M blobs, 1,139 GB.
 - Check this month's egress in the Azure cost view.
-- Confirm `tmp` is gone from the old container (metrics suggest so).
+- Confirm the files pulled 2026-09 are gone from the old container (metrics suggest so).
 - New Read + List + Delete SAS; rclone listing; prune in Azure (ask
   first); recalculate the split; pull (paid batch + ~4 free months, §7),
   logging each batch. The container stays Hot.

@@ -51,7 +51,7 @@ When a decision changes, update its **Status** and add a dated
   `backup`) decided 2026-10-28; created 2026-10-29 (datasets, Sanoid). `tank/nosnap` + `[nosnap]` share added;
   `[media]` share for `tank/media` added 2026-12-09;
   `hgst/bulk` + `[bulk]` kept for now. Left: old container is Hot, 1,139 GB in 3.85M files (~209
-  kr/month): listed 2026-10-28; games + build output deleted, first batch
+  kr/month): listed 2026-10-28; unwanted files deleted, first batch
   2026-12-04, more 2027-01-01/02, checked and deleted from Azure:
   **~397 GB left, none of it home yet**; January's free allowance is used up;
   budget by the billed meter, not Azure Monitor); prune more if wanted, then
