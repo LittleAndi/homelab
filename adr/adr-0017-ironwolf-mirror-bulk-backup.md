@@ -152,10 +152,9 @@ make the slow plan cheapest.
 
 **Measured 2026-10-28** (Azure Monitor metrics; `az login`, no keys): the
 old migration account is in **Sweden Central, LRS, all blobs Hot**:
-**3,852,795 blobs, 1,139 GB**. That matches the total minus the 400 GiB
-those, so they look already deleted from Azure (to confirm in the rclone
-listing). The files are small
-(~300 KB on average). That rules out re-tiering:
+**3,852,795 blobs, 1,139 GB**. That matches the total minus the
+400 GiB already pulled, so those look deleted from Azure (to confirm in the
+rclone listing). The files are small (~300 KB on average). That rules out re-tiering:
 
 | Per-file cost (3.85M files) | Cool | Cold | Archive |
 |---|---|---|---|
