@@ -88,7 +88,8 @@ When a decision changes, update its **Status** and add a dated
   (sign-in added 2026-10-31). (Dashboard revisions pinned 2026-10-26.)
   Alerts for storage-manager and node disks to Discord installed
   and tested 2027-01-02. Left: deploy `postgres-exporter` and check its dashboards;
-  decide on a check from outside.
+  decide on a check from outside. The other Postgres databases (pricewatch,
+  stockstalker) got the same alerts and dashboards 2027-01-02. Left: merge their exporters.
   2026-11-26: lock-error telemetry live; first 35 h don't point to Sanoid as
   the main cause (timers unchanged), slow `rpool` syncs look like one
   contributor. Left: see the ADR-0008 dqlite item.

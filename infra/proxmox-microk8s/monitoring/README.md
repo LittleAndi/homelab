@@ -154,7 +154,7 @@ kubectl -n monitoring rollout restart deploy/kube-prometheus-stack-grafana
 Alertmanager posts to the same channel as Flux. Only alerts with the label
 `notify: discord` are sent; everything else, including the chart's own rules, is
 only visible in Prometheus. Our rules are applied by Flux from
-`clusters/homelab/infra/storage-manager-alerts.yaml`.
+`storage-manager-alerts.yaml` and `postgres-alerts.yaml` in `clusters/homelab/infra/`.
 
 Set up once. The Secret comes first, as the Alertmanager pod doesn't start without it.
 It copies the webhook that Flux uses, without showing it:
@@ -173,7 +173,7 @@ minutes later):
 
 ```bash
 kubectl -n monitoring get pods -l app.kubernetes.io/name=alertmanager   # 2/2 Running
-kubectl -n monitoring get prometheusrule storage-manager
+kubectl -n monitoring get prometheusrule storage-manager postgres
 kubectl -n monitoring exec alertmanager-kube-prometheus-stack-alertmanager-0 -c alertmanager -- \
   amtool alert add Test notify=discord --annotation='summary="Test of the alerts"' \
   --alertmanager.url=http://localhost:9093

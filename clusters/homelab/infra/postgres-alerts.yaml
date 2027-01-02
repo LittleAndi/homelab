@@ -1,0 +1,105 @@
+# Alerts for the databases of pricewatch and stockstalker (ADR-0013 Update 2027-01-02:
+# all Postgres databases). Same rules as in storage-manager-alerts.yaml, which also
+# covers that app. Only alerts with the label `notify: discord` are sent.
+# A new database: add its namespace here and in postgres-monitoring.yaml.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: postgres
+  namespace: monitoring
+spec:
+  groups:
+    - name: postgres
+      rules:
+        # The newest failed backup is newer than the last one that worked. Goes away when a
+        # later backup succeeds, also one started by hand with --from=cronjob/postgres-backup.
+        - alert: DatabaseBackupFailed
+          expr: |
+            (
+              max by (namespace) (
+                kube_job_status_start_time{namespace=~"pricewatch|stockstalker", job_name=~"postgres-backup-.+"}
+                and on (namespace, job_name)
+                kube_job_failed{namespace=~"pricewatch|stockstalker", condition="true"} == 1
+              )
+            )
+            unless on (namespace) (
+              max by (namespace) (kube_cronjob_status_last_successful_time{namespace=~"pricewatch|stockstalker", cronjob="postgres-backup"})
+              >
+              max by (namespace) (
+                kube_job_status_start_time{namespace=~"pricewatch|stockstalker", job_name=~"postgres-backup-.+"}
+                and on (namespace, job_name)
+                kube_job_failed{namespace=~"pricewatch|stockstalker", condition="true"} == 1
+              )
+            )
+          labels: { severity: critical, notify: discord }
+          annotations:
+            summary: The {{ $labels.namespace }} database backup failed.
+            description: "See why: kubectl -n {{ $labels.namespace }} get jobs, then kubectl -n {{ $labels.namespace }} logs job/<name>"
+        # Also catches a backup that never started. Both run every 24 hours.
+        - alert: DatabaseBackupTooOld
+          expr: |
+            time() - max by (namespace) (
+              kube_cronjob_status_last_successful_time{namespace=~"pricewatch|stockstalker", cronjob="postgres-backup"}
+              or
+              kube_cronjob_created{namespace=~"pricewatch|stockstalker", cronjob="postgres-backup"}
+            ) > 26 * 3600
+          for: 5m
+          labels: { severity: critical, notify: discord }
+          annotations:
+            summary: The {{ $labels.namespace }} database has no new backup for {{ $value | humanizeDuration }}.
+            description: "Look at: kubectl -n {{ $labels.namespace }} get cronjob,jobs"
+        - alert: DatabaseDown
+          expr: |
+            kube_statefulset_status_replicas_ready{namespace=~"pricewatch|stockstalker", statefulset="postgres"} < 1
+          for: 5m
+          labels: { severity: critical, notify: discord }
+          annotations:
+            summary: The {{ $labels.namespace }} database has been down for 5 minutes.
+            description: "Look at: kubectl -n {{ $labels.namespace }} get pods"
+        - alert: DatabaseRestarting
+          expr: |
+            sum by (namespace, pod, container) (
+              increase(kube_pod_container_status_restarts_total{namespace=~"pricewatch|stockstalker", container=~"postgres|postgres-exporter"}[1h])
+            ) > 2
+          labels: { severity: warning, notify: discord }
+          annotations:
+            summary: "{{ $labels.namespace }}: {{ $labels.container }} in {{ $labels.pod }} keeps restarting."
+            description: "See why: kubectl -n {{ $labels.namespace }} describe pod {{ $labels.pod }}"
+        - alert: PostgresMemoryHigh
+          expr: |
+            max by (namespace, pod) (
+              container_memory_working_set_bytes{namespace=~"pricewatch|stockstalker", pod="postgres-0", container="postgres"}
+            )
+            / on (namespace, pod)
+            max by (namespace, pod) (
+              kube_pod_container_resource_limits{namespace=~"pricewatch|stockstalker", pod="postgres-0", container="postgres", resource="memory"}
+            ) > 0.9
+          for: 15m
+          labels: { severity: warning, notify: discord }
+          annotations:
+            summary: The {{ $labels.namespace }} database uses {{ $value | humanizePercentage }} of its memory limit.
+            description: Kubernetes stops it at 100 %. The limit is in deploy/k8s/postgres.yaml in the app's repo.
+        # Both use Alpine images, whose C library (musl) has no versioned sorting rules. So this
+        # fires if an image with another C library, such as the Debian one, opens the same files.
+        - alert: DatabaseCollationMismatch
+          expr: max by (namespace, datname) (postgres_collation_mismatch{namespace=~"pricewatch|stockstalker"}) == 1
+          for: 15m
+          labels: { severity: warning, notify: discord }
+          annotations:
+            summary: The {{ $labels.namespace }} database runs on an image that sorts text by other rules than its indexes.
+            description: "What to do: Monitoring in the app repo's deployment docs."
+        # If these are gone, the alerts above can't fire.
+        - alert: DatabaseNotMonitored
+          expr: |
+            absent(kube_statefulset_status_replicas_ready{namespace="pricewatch", statefulset="postgres"})
+            or
+            absent(kube_statefulset_status_replicas_ready{namespace="stockstalker", statefulset="postgres"})
+            or
+            absent(kube_cronjob_created{namespace="pricewatch", cronjob="postgres-backup"})
+            or
+            absent(kube_cronjob_created{namespace="stockstalker", cronjob="postgres-backup"})
+          for: 15m
+          labels: { severity: warning, notify: discord }
+          annotations:
+            summary: Prometheus has no data about the {{ $labels.namespace }} database, so its other alerts don't work.
+            description: kube-state-metrics in the namespace monitoring is down, or the database or backup job was removed.

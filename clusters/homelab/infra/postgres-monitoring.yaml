@@ -1,5 +1,5 @@
-# Database statistics from postgres-exporter in both environments of storage-manager
-# (ADR-0013 Update 2027-01-02). The app's NetworkPolicy lets only Prometheus in.
+# Database statistics from postgres-exporter, which each app's own repo runs in its
+# namespace (ADR-0013 Update 2027-01-02). Its NetworkPolicy lets only Prometheus in.
 # The dashboards that show them are in dashboards/.
 apiVersion: monitoring.coreos.com/v1
 kind: PodMonitor
@@ -11,6 +11,8 @@ spec:
     matchNames:
       - storage-manager
       - storage-manager-test
+      - pricewatch
+      - stockstalker
   selector:
     matchLabels:
       app: postgres-exporter
